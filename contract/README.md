@@ -7,6 +7,7 @@
 | [phase_a.md](phase_a.md) | 评测口径、`T_ok=1.0` / `T_fail=3.0`、A4 宽 ε、分流脚注与 D 触发勾选 |
 | [window_23h.md](window_23h.md) | 23h 耗时画像、A4∥B1、全量前硬性检查、方案 A 权重落盘、命令摘要 |
 | [smoke_8b.md](smoke_8b.md) | 第 15 层摸底流程；A4 宽 ε 重跑命令 |
+| [a4_b1_status.md](a4_b1_status.md) | A4 已完成摘要；B1 语料/磁盘失败与重跑清单 |
 | [pq_ablation.yaml](pq_ablation.yaml) | 更早的消融 / 语料合同点 |
 
 ## 本窗口执行顺序（定稿）

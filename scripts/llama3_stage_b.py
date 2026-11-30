@@ -97,58 +97,143 @@ def _get_mod(layer, path: str):
     return m
 
 
+def _iter_docs(path):
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            t = json.loads(line).get("text", "")
+            if t.strip():
+                yield t
+
+
+def count_collect_tokens(tok, path, seq_len, min_len):
+    """与 collect-block 相同切段规则，统计可累加 token（含 BOS；BlockAccum 会再丢掉每段首 token）。"""
+    n_tok, n_seq, n_usable = 0, 0, 0
+    L = seq_len - 1
+    for text in _iter_docs(path):
+        ids = tok(text, add_special_tokens=False).input_ids
+        for s in range(0, len(ids), L):
+            chunk = ids[s : s + L]
+            if len(chunk) < min_len:
+                continue
+            tlen = 1 + len(chunk)  # +BOS
+            n_tok += tlen
+            n_seq += 1
+            n_usable += max(tlen - 1, 0)  # excl 首 token
+    return dict(tokens_with_bos=n_tok, sequences=n_seq, usable_excl_first=n_usable)
+
+
+def b1_targets(mult, positions):
+    """每层每位置目标累加 token（excl 后）。层间共享前向，墙钟由最苛刻位置决定。"""
+    # Llama3 8B FFN 输入维
+    dims = {"mlp_in": 4096, "down_in": 14336}
+    out = {}
+    for pos in positions:
+        if pos not in dims:
+            raise ValueError(f"未知 position {pos}")
+        out[pos] = int(mult * dims[pos])
+    return out
+
+
+def estimate_weight_bytes(n_layers, positions, dtype_bytes=2):
+    """gate/up: 14336×4096；down: 4096×14336。"""
+    per = 0
+    if "mlp_in" in positions:
+        per += 2 * 14336 * 4096 * dtype_bytes
+    if "down_in" in positions:
+        per += 4096 * 14336 * dtype_bytes
+    return per * n_layers
+
+
 def collect_block(args):
+    import shutil
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     tok = AutoTokenizer.from_pretrained(args.model)
-    torch.backends.cuda.matmul.allow_tf32 = False
     if tok.bos_token_id is None:
         raise RuntimeError("分词器没有 bos_token_id")
+
+    positions = list(args.positions)
+    layers = list(args.layers)
+    targets = b1_targets(args.mult, positions)
+    need = max(targets.values())
+    print(
+        f"B1 目标（excl 后）：{targets} → 至少需要 usable≈{need} token/"
+        f"份语料（cal 与 eval 各一份）。层数={len(layers)} 只增加 hook，不倍增 token。",
+        flush=True,
+    )
+
+    # 先预检语料，避免加载权重写盘后再因语料失败
+    for split, path in (("cal", args.cal), ("eval", args.eval)):
+        stats = count_collect_tokens(tok, path, args.seq_len, args.min_len)
+        print(
+            f"  预检 {split} ({path}): 序列={stats['sequences']}  "
+            f"usable_excl={stats['usable_excl_first']}  含BOS={stats['tokens_with_bos']}",
+            flush=True,
+        )
+        if stats["usable_excl_first"] < need:
+            raise SystemExit(
+                f"{split} 语料不够：usable_excl={stats['usable_excl_first']} < 需要 {need} "
+                f"（由 down_in 的 mult×14336 决定）。"
+                f"摸底 cal.jsonl（约 1.9 万 token）只够 mult=1 的 mlp_in；"
+                f"请从 C4 train 再切文档，使 cal/eval 各至少 ~{int(need * 1.2)} usable token "
+                f"（seq_len={args.seq_len} 时大约 ≥{math.ceil(need * 1.2 / max(args.seq_len - 1, 1))} 条满序列）。"
+            )
+
+    w_bytes = estimate_weight_bytes(len(layers), positions, dtype_bytes=2)
+    out_abs = os.path.abspath(args.out)
+    disk_path = out_abs if os.path.isdir(out_abs) else (os.path.dirname(out_abs) or ".")
+    free = shutil.disk_usage(disk_path).free
+    print(
+        f"权重落盘预估（fp16）≈ {w_bytes/1e9:.1f} GB；当前可用磁盘 ≈ {free/1e9:.1f} GB。"
+        f"若不足，先删未完成的 b1/ 或不需要的大文件再跑。",
+        flush=True,
+    )
+    if free < w_bytes * 1.15:
+        raise SystemExit(
+            f"磁盘可能不够写权重：需要约 {w_bytes/1e9:.1f} GB，可用 {free/1e9:.1f} GB。"
+        )
+
+    torch.backends.cuda.matmul.allow_tf32 = False
     model = AutoModelForCausalLM.from_pretrained(
         args.model, torch_dtype=torch.bfloat16, device_map=args.device
     ).eval()
-    layers = model.model.layers
+    layers_m = model.model.layers
     os.makedirs(args.out, exist_ok=True)
     dev = next(model.parameters()).device
     zeros = lambda s: torch.zeros(s, dtype=torch.float64, device=dev)
     to_np = lambda t: t.detach().cpu().numpy()
 
-    positions = args.positions
-    for l in args.layers:
+    for l in layers:
         for pos in positions:
             ws = {
-                name: _get_mod(layers[l], name).weight.detach().float().cpu().numpy()
+                name: _get_mod(layers_m[l], name).weight.detach().to(torch.float16).cpu().numpy()
                 for name in FFN_POS[pos][1]
             }
             np.savez(os.path.join(args.out, f"L{l}_{pos}_weights.npz"), **ws)
-
-    def docs(path):
-        with open(path, encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                t = json.loads(line).get("text", "")
-                if t.strip():
-                    yield t
+    print(f"已写 {len(layers)} 层权重（fp16）", flush=True)
 
     meta = {
         "d_sub": D_SUB,
         "block_eps": BLOCK_EPS,
         "mult": args.mult,
         "seq_len": args.seq_len,
-        "layers": list(args.layers),
-        "positions": list(positions),
+        "layers": layers,
+        "positions": positions,
         "first_token": "excl",
+        "targets_excl": targets,
+        "weight_dtype": "float16",
         "note": "只存块对角 Σ；用于 B2 raw/块白化，不做低秩",
     }
     results = {}
     for split, path in (("cal", args.cal), ("eval", args.eval)):
         accs, hooks = {}, []
-        for l in args.layers:
+        for l in layers:
             for pos in positions:
-                mod = _get_mod(layers[l], FFN_POS[pos][0])
+                mod = _get_mod(layers_m[l], FFN_POS[pos][0])
                 d = mod.in_features
                 target = int(args.mult * d)
                 acc = BlockAccum(d, D_SUB, target, zeros, to_np, chunk=args.accum_chunk)
@@ -157,7 +242,6 @@ def collect_block(args):
                 def make_hook(slot):
                     def hook(_m, inp):
                         x = inp[0] if isinstance(inp, (tuple, list)) else inp
-                        # (B, T, d) → 逐 batch 累加；collect 用 B=1
                         for b in range(x.shape[0]):
                             slot["acc"].add_seq(x[b])
                     return hook
@@ -166,7 +250,7 @@ def collect_block(args):
                 accs[(l, pos)] = acc
         t0, n_seq = time.time(), 0
         with torch.no_grad():
-            for text in docs(path):
+            for text in _iter_docs(path):
                 ids = tok(text, add_special_tokens=False).input_ids
                 L = args.seq_len - 1
                 for s in range(0, len(ids), L):
@@ -182,9 +266,14 @@ def collect_block(args):
                     break
         for h in hooks:
             h.remove()
-        undone = [k for k, a in accs.items() if not a.done]
+        undone = [(k, acc.n, acc.target_n) for k, acc in accs.items() if not acc.done]
         if undone:
-            raise RuntimeError(f"{split} 语料不足，未采满：{undone}")
+            detail = ", ".join(f"{k}:有{n}/{tgt}" for k, n, tgt in undone[:8])
+            more = "" if len(undone) <= 8 else f" …共{len(undone)}个"
+            raise RuntimeError(
+                f"{split} 语料不足，未采满 {len(undone)} 个累加器（示例 {detail}{more}）。"
+                f"需要 usable≥{need}；请加长 jsonl 后重跑。"
+            )
         print(f"[{split}] {n_seq} 条序列，{time.time() - t0:.0f}s", flush=True)
         for (l, pos), acc in accs.items():
             results.setdefault((l, pos), {})[split] = {
@@ -724,7 +813,10 @@ def main(argv=None):
     c.add_argument("--out", required=True)
     c.add_argument("--layers", nargs="+", default=[str(i) for i in range(32)])
     c.add_argument("--positions", nargs="+", default=["mlp_in", "down_in"], choices=list(FFN_POS))
-    c.add_argument("--mult", type=int, default=4, help="每层每位置校准/评估 token ≈ mult×d")
+    c.add_argument(
+        "--mult", type=int, default=4,
+        help="每位置目标 token≈mult×d；bottleneck 为 down_in 的 mult×14336（默认 57344）",
+    )
     c.add_argument("--seq-len", type=int, default=1024)
     c.add_argument("--min-len", type=int, default=64)
     c.add_argument("--accum-chunk", type=int, default=512)
