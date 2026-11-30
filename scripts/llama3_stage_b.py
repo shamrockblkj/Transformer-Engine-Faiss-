@@ -220,7 +220,11 @@ def cmd_check_corpus(args):
     print(json.dumps({"isolation": iso}, ensure_ascii=False, indent=1))
     if not iso["ok"]:
         raise SystemExit("语料隔离检查未通过：见上方 isolation 字段")
-    print("check-corpus 通过：量够（按 down_in）且 cal∩eval 文档哈希为空。")
+    print(
+        "check-corpus 通过：量够（按 down_in）且 cal∩eval 文档哈希为空。"
+        "（C4 与 WikiText-2 跨语料库，不做正文互查；--ppl-test 只防与激活 eval 同文件。）",
+        flush=True,
+    )
     if args.out:
         os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
         with open(args.out, "w", encoding="utf-8") as f:

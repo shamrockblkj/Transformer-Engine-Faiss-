@@ -14,6 +14,10 @@
 | 指标 | 标准因果 LM 困惑度（与 HF 常用实现一致） |
 | 对照 | 同一检查点、同一脚本、同一台官方 RTX 4090 24GB |
 | 校准语料 | 仍用 C4 **train**（与摸底一致）；不得使用 WikiText-2 test，也不得使用日后要报的 C4 验证划分 |
+| 激活评估语料 | WikiText-2 **train**（与 PPL 的 test 分开） |
+| B3 PPL 语料 | WikiText-2 **test**（独立 jsonl） |
+
+语料隔离：`check-corpus` 强制 **cal↔eval 文档哈希不重叠**，并（可选）拒绝「激活 eval 与 ppl-test 同一文件」。**C4 与 WikiText-2 跨语料库，不要求正文哈希互查。** 详见 [window_23h.md](window_23h.md) §5.1。
 
 阶段 B 三版本：FP16、raw PQ、块白化 PQ。注意力本轮保持原精度，只动 FFN。
 

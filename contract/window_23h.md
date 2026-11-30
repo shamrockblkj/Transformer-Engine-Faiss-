@@ -58,7 +58,9 @@
 判读：
 
 - 若 gate/up/down **任一**出现 block ≥ raw → **停**，先查权重键、白化往返、blockstats 是否对上，**禁止外推 32 层**。  
-- 若方向正确但降幅远小于摸底量级：记下数字，可继续，但在报告里标明「精简 B2 与摸底 analyze 口径不同（块对角 MSE vs 完整 Σ MSE）」。  
+- 方向正确（block &lt; raw）但降幅偏小：必须**分开记**，不要都写成「口径不同，可以继续」：  
+  - **口径**：gate/up 若相对摸底 ~18%/12% 明显偏小，可因精简 B2 用「块对角 MSE」而摸底 analyze 用「完整 Σ MSE」——记数字并标注口径差，允许继续外推。  
+  - **效果（尤其 down）**：down **没有**摸底 gate/up 参照线；若 down 降幅接近 0 但仍 &gt;0，先记「方向过、幅度弱」，**不要**默认归到「口径不同」。是否在 C 试点加大 down 力度、或接受弱改善，等层 15 数字出来再决策，与接线错误（方向反了）分开。  
 - `train-pq` 结束时会打印 `pilot_direction_check`，并写入 `b2_manifest.json`。
 
 ### 3.2 A4 真正结束后才开 `train-pq`
@@ -104,13 +106,25 @@
 
 ## 5. 测量主机命令（摘要）
 
+### 5.1 `check-corpus` 查什么、何时跑（避免与「采语料前」混淆）
+
+顺序必须是：**先扩/建好 jsonl → 再 `check-corpus` → 再 `collect-block`**。  
+不要在空的或旧 smoke 语料上跑检查；B1 首次失败后的 `corpus_check.json`（cal usable≈72575、eval≈72479、哈希重叠 0）是**补语料之后**那次 `check-corpus` 的产物，不是「采之前」的预检。
+
+| 检查项 | 做不做 | 说明 |
+|---|---|---|
+| cal / eval 的 usable≥`mult×14336` | **做** | 按 down_in 折算 |
+| cal ↔ eval **文档 SHA256** 重叠 | **做** | 同一次激活流水线内不得撞文档 |
+| 激活 eval 与 `--ppl-test` **是否同一文件** | **做**（传了 `--ppl-test` 时） | 只防路径搞反：eval=WikiText-2 **train**，ppl=**test**；不比较两边正文哈希 |
+| C4 cal ↔ WikiText-2（train 或 test）正文哈希 | **不做** | **跨语料库，不需要互查**；A1 禁止的是「校准误用 WikiText-2 test / 日后 C4 验证划分」，不是要求 C4 与 WikiText 三边哈希两两相交为空 |
+
 ```bash
 # 终端 1 — A4（已有 smoke/ npz）
 python3 scripts/llama3_retest.py analyze \
     --stats smoke/ --seeds 2 --select-seeds 1 --first-token excl
 
 # 终端 2 — B1（与 A4 并行；train-pq 不要和 A4 重叠）
-# 语料：目标按 down_in 的 mult×14336（不是×4096）；建议备 ~7 万；扩完先 check-corpus
+# 1) 先扩语料到 usable≥57344（建议 ~7 万）→ 2) check-corpus → 3) collect-block
 python3 scripts/llama3_stage_b.py check-corpus \
     --model /路径/Meta-Llama-3-8B \
     --cal cal.jsonl --eval eval.jsonl \
