@@ -2,7 +2,7 @@
 
 方案正文是 [Transformer Engine 与 Faiss 混合压缩及推理优化方案V2.6_修订稿.md](Transformer%20Engine%20与%20Faiss%20混合压缩及推理优化方案V2.6_修订稿.md)。
 
-**当前机时窗口（23 h）**：耗时画像与压缩方案见 [contract/window_23h.md](contract/window_23h.md)；分流阈值见 [contract/phase_a.md](contract/phase_a.md)。整模型 B 阶段用 `scripts/llama3_stage_b.py`（`collect-block` / `train-pq` / `ppl`），**不要**把摸底那套全量 `analyze` 接到 32 层。
+**当前机时窗口（23 h）定稿**：见 [contract/README.md](contract/README.md)（索引）、[contract/window_23h.md](contract/window_23h.md)、[contract/phase_a.md](contract/phase_a.md)。整模型 B 阶段只用仓库内 `scripts/llama3_stage_b.py`（`collect-block` / `train-pq` / `ppl`），**不要**把摸底全量 `analyze` 接到 32 层，也不要用缺权重落盘的外部草稿。
 
 第 1 周三件事同时准备，不按一周日历往下排。全量 CUDA 解码内核仍未批准。测量主机是晨涧云 RTX 4090 48G（sm_89）。这台云端机器没有 GPU、没有 nvcc、没有 Llama 3 8B 权重，不能在这里计时，也不能把接口自检写成全尺寸结论。
 
