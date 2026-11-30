@@ -75,11 +75,14 @@ if [[ "$rc" -ne 0 ]]; then
   exit "$rc"
 fi
 
-# 全量也跑一次方向汇总（全层）；硬门仍以层15试跑为准，这里仅归档
+# 全量硬门：写出 32×3 明细表（不只汇总布尔）；试跑 GO 仍是开跑门禁，此处归档全层结果
 if [[ -f "$OUT/b2_manifest.json" ]]; then
   python3 "$ROOT/scripts/judge_b2_pilot.py" --manifest "$OUT/b2_manifest.json" \
-    --write-stamp "$OUT/DIRECTION_SUMMARY" || true
+    --write-stamp "$OUT/DIRECTION_SUMMARY" \
+    --write-table-dir "$OUT" || true
+  echo "硬门明细: $OUT/hardgate_32x3.md  $OUT/hardgate_32x3.csv  $OUT/hardgate_cells.json"
 fi
 
 echo "完成。权重: $OUT/raw_weights.npz  $OUT/block_weights.npz"
+echo "请回传: b2_manifest.json、hardgate_32x3.*、train-pq.full.time（实际墙钟）"
 echo "下一步: bash scripts/run_b3_ppl.sh"
