@@ -4,11 +4,13 @@
 子命令
   collect-block  B1：一次前向采 32 层 FFN 激活的块对角 Σ（不存完整 d×d）+ 权重
   train-pq       B2：只训 raw 与块白化；跳过选 ε / 校准扫描 / lowrank；多种子进程池并行
-  ppl            B3：WikiText-2 test 标准因果 LM 困惑度（可注入量化权重）
+  ppl            B3：WikiText-2 test 标准因果 LM 困惑度（注入 train-pq 按中位规则写出的 npz）
   selftest       无 GPU / 无模型的合成自检
 
 口径见 contract/phase_a.md 与 contract/window_23h.md。
-B2 全量前必须先 --layers 15 试跑，用实测推算 32 层墙钟。
+B2 全量前必须先 --layers 15 试跑：先过块白化相对 raw 的方向检查，再看 ×1.2 外推耗时。
+A4 真正结束后才开 train-pq（勿与 A4 抢 CPU）。PPL 只用 manifest 按 MSE 中位选出的权重。
+详见 contract/window_23h.md §3。
 """
 from __future__ import annotations
 
@@ -385,11 +387,20 @@ def train_pq(args):
         a, b = cand[len(cand) // 2 - 1], cand[len(cand) // 2]
         return a if a["mse"] <= b["mse"] else b
 
+    # 摸底参照（仅 gate/up 量级；down 摸底未测）
+    SMOKE_REF_IMPROVE = {
+        "mlp.gate_proj": 0.182,
+        "mlp.up_proj": 0.123,
+    }
     manifest = {
         "seeds": seeds, "niter": args.niter, "d_sub": D_SUB, "block_eps": BLOCK_EPS,
         "k": args.k, "k_down": args.k_down, "layers": layers, "matrices": {},
         "wall_seconds": None,
-        "note": "每个矩阵×路径在多种子里取 mse 中位对应重建；偶数种子取更优一侧",
+        "seed_rule": (
+            "每个矩阵×路径按 eval 块对角 MSE 排序取中位重建写入 npz；"
+            "偶数种子取两个中位候选中 MSE 更小者。ppl 必须用该 npz，禁止临时换种子。"
+        ),
+        "note": "跳过选ε；块白化ε=1e-6。全量前见 contract/window_23h.md §3。",
     }
     for path in paths:
         store = {}
@@ -408,7 +419,48 @@ def train_pq(args):
             }
         np.savez(os.path.join(args.out, f"{path}_weights.npz"), **store)
 
-    # 试跑估算
+    # 方向检查：块白化应优于 raw（contract/window_23h.md §3.1）
+    direction = {"ok": True, "matrices": {}, "reference_smoke_excl": SMOKE_REF_IMPROVE}
+    print("\n=== pilot_direction_check（块白化相对 raw，用各路径中位种子的 mse）===", flush=True)
+    for m in metas:
+        key = m["key"]
+        ent = manifest["matrices"][key]
+        raw_mse = ent["raw"]["mse"]
+        blk_mse = ent["block"]["mse"]
+        improve = (raw_mse - blk_mse) / raw_mse if raw_mse > 0 else float("nan")
+        better = blk_mse < raw_mse
+        name = m["name"]
+        ref = SMOKE_REF_IMPROVE.get(name)
+        row = {
+            "raw_mse": raw_mse,
+            "block_mse": blk_mse,
+            "raw_seed": ent["raw"]["seed"],
+            "block_seed": ent["block"]["seed"],
+            "relative_improve": improve,
+            "block_better": better,
+            "smoke_ref_improve": ref,
+        }
+        direction["matrices"][key] = row
+        if not better:
+            direction["ok"] = False
+        flag = "OK" if better else "FAIL"
+        ref_s = f"  摸底参照≈{ref:.0%}" if ref is not None else "  （down 无摸底参照）"
+        print(
+            f"  [{flag}] {key}: raw={raw_mse:.6g}(s{ent['raw']['seed']})  "
+            f"block={blk_mse:.6g}(s{ent['block']['seed']})  "
+            f"降幅={improve:.1%}{ref_s}",
+            flush=True,
+        )
+    manifest["pilot_direction_check"] = direction
+    if direction["ok"]:
+        print("方向检查通过：所有矩阵 block < raw。可结合耗时外推决定是否全量。", flush=True)
+    else:
+        print(
+            "方向检查失败：存在 block ≥ raw。禁止外推 32 层，先查流程对接。",
+            flush=True,
+        )
+
+    # 试跑估算（默认同时给出 ×1.2 余量）
     per = [r["seconds"] for r in results]
     manifest["wall_seconds"] = time.time() - t_all
     manifest["sum_task_seconds"] = float(sum(per))
@@ -417,14 +469,22 @@ def train_pq(args):
         n_full_mat = 32 * 3  # gate/up/down
         n_full_jobs = n_full_mat * len(paths) * len(seeds)
         est = manifest["median_task_seconds"] * n_full_jobs / max(args.workers, 1)
+        est12 = est * 1.2
         manifest["estimate_32layer_wall_hours"] = est / 3600.0
+        manifest["estimate_32layer_wall_hours_x1_2"] = est12 / 3600.0
+        manifest["extrapolation_note"] = (
+            "线性外推按任务中位×(32×3×路径×种子)/workers；"
+            "排期请用 ×1.2 或先对层1/31 做单种子抽测（window_23h §3.3）"
+        )
         print(
             f"试跑/本批：任务中位 {manifest['median_task_seconds']:.1f}s，"
             f"墙钟 {manifest['wall_seconds']:.0f}s；"
-            f"外推 32 层×3 矩阵×{len(paths)}×{len(seeds)} 种子 / {args.workers} worker ≈ "
-            f"{est/3600:.1f} h",
+            f"外推 32 层×3×{len(paths)}×{len(seeds)} / {args.workers} worker ≈ "
+            f"{est/3600:.1f} h（×1.2 余量 ≈ {est12/3600:.1f} h）",
             flush=True,
         )
+        if not direction["ok"]:
+            print("（方向未过：上述外推仅供参考，不得据此开全量）", flush=True)
     with open(os.path.join(args.out, "b2_manifest.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=1, default=float)
     # 清临时重建

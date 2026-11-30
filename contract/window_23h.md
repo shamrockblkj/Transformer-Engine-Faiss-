@@ -25,7 +25,7 @@
 2. **B2 用精简脚本 `scripts/llama3_stage_b.py train-pq`**  
    - 只训 **raw** 与 **块白化**（ε 固定 1e-6），**不选 ε、不扫校准倍数、不做 lowrank/diag**  
    - 多种子 / 多矩阵 **进程池并行**（每进程 Faiss/OMP 单线程，防超订）  
-   - **正式全量前必须 1 层试跑**（默认层 15：gate/up/down × 种子），用实测推算 32 层；超时则种子降到 2（报告标明点估计）或减层
+   - **正式全量前必须层 15 试跑**，且必须通过下方「全量前硬性检查」；超时则种子降到 2（报告标明点估计）或减层
 
 3. **C 降级**  
    本窗口只做层 **1 / 15 / 31**、**一个**省事方案（默认减小 down 的 k→64），不跑共享码本 / RVQ。
@@ -33,40 +33,95 @@
 4. **D 与「单层宽 ε 验证低秩」明确延后**  
    写入待办，不占本窗口机时。A4 的 1d 预览仍做（轻），但不升级成 16d 正式复测。
 
-## 3. 建议时间表
+## 3. 全量前硬性检查（提交 32 层之前）
+
+这 4 条不改变执行方向，但 **任一条未过，不得开 32 层全量 `train-pq`**。
+
+### 3.1 层 15 试跑：方向检查优先于耗时（最关键）
+
+试跑目的不仅是估时，还要验证「跳过选 ε」的简化没有接错流程。
+
+- 块白化 ε=1e-6：已验证对 ε 不敏感，固定即可。  
+- raw 无 ε 可选，风险低。  
+- **必须核对**：层 15 的 gate / up / down，在各自选出的种子上，**块白化 eval 块对角 MSE &lt; raw**（改善方向为降低）。
+
+摸底参照（`L15_mlp_in` excl，analyze 全流程，仅作量级参考，非硬阈值）：
+
+| 矩阵 | 摸底 raw→block 相对降幅 |
+|---|---:|
+| gate | 约 **18%** |
+| up | 约 **12%** |
+| down | 摸底未测；本试跑至少要求 block &lt; raw |
+
+判读：
+
+- 若 gate/up/down **任一**出现 block ≥ raw → **停**，先查权重键、白化往返、blockstats 是否对上，**禁止外推 32 层**。  
+- 若方向正确但降幅远小于摸底量级：记下数字，可继续，但在报告里标明「精简 B2 与摸底 analyze 口径不同（块对角 MSE vs 完整 Σ MSE）」。  
+- `train-pq` 结束时会打印 `pilot_direction_check`，并写入 `b2_manifest.json`。
+
+### 3.2 A4 真正结束后才开 `train-pq`
+
+0～1 h 两路：A4（CPU）∥ B1（GPU）正确。  
+`train-pq` 是重 CPU（最多约 288 次 PQ）。**A4 未结束就开 train-pq 会抢核**，两边都变慢，且会让 A4「10～30 分钟」与层 15 试跑耗时失真。
+
+规则：**确认 A4 进程已退出（看 analyze 汇总行 / 退出码），再启动任何 `train-pq`**，包括层 15 试跑。多等几分钟确认也可以。
+
+### 3.3 外推留层间方差余量
+
+层 15 是中间层；层 1（尖峰更强）与层 31 的激活分布可能不同，k-means 收敛墙钟可能有差。
+
+- **有余量时**：试跑后再用 **1 个种子** 抽测层 **1 或 31** 之一（例如 `--layers 1 --seeds 1`），确认任务耗时与层 15 同量级。  
+- **完全没时间**：外推用 **中位数 × 1.2**（脚本默认打印 `estimate_32layer_wall_hours_x1_2`），不要按 ×1.0 贴着 23 h 硬边界排期。
+
+### 3.4 PPL 用哪套量化权重（种子规则，已冻结）
+
+`train-pq` 对每个「矩阵 × 路径（raw|block）」在全部种子的 **eval 块对角 MSE** 上排序，取 **中位数** 那一次的重建写入 `raw_weights.npz` / `block_weights.npz`；种子数为偶数时，在两个中位候选里取 **MSE 更小** 的那个。
+
+- B3 `ppl --weights …/raw_weights.npz`（或 `block_weights.npz`）**只使用上述已选定的权重**，不再临时换种子。  
+- 选用理由：中位比「固定 seed 0」抗坏种子，又比「只取最优」少一点乐观偏差；规则写死在跑之前，结果可复现（同 seed 列表、同数据、同脚本）。  
+- 若 seeds 降到 2：仍走同一中位规则（偶数 → 两者中更优）；报告写明「2 种子点估计」。  
+- 每个矩阵选中的 `seed` / `mse` 记在 `b2_manifest.json` → `matrices.<key>.<path>`。
+
+## 4. 建议时间表
 
 | 窗口 | 做什么 |
 |---|---|
-| 0～1 h | A4 + B1 并行；确认 B2 试跑命令 |
-| 1～？ | B2 **层 15 试跑** → 推算全量；再决定 seeds=3 或 2、是否全 32 层 |
+| 0～1 h | A4 ∥ B1；**等 A4 结束** |
+| 其后 | B2 **层 15 试跑** → 过 3.1 方向检查 → 可选层 1/31 单种子抽测 → 用 ×1.2 外推决定 seeds=3/2 与是否全 32 层 |
 | ～14 h 内 | B2 全量（或缩水版）跑完 |
-| 其后～4 h | B3 三版本 PPL |
+| 其后～4 h | B3 三版本 PPL（只用 manifest 选定权重） |
 | 再～4 h | C：1/15/31 × k=64 down 试点（有余量才做） |
-| 最后 1 h | 分流判断、`T_ok`/`T_fail`、脚注进文档；登记 D/低秩待办 |
+| 最后 1 h | 分流判断、脚注；登记 D/低秩待办 |
 
-## 4. 测量主机命令（摘要）
+## 5. 测量主机命令（摘要）
 
 ```bash
 # 终端 1 — A4（已有 smoke/ npz）
 python3 scripts/llama3_retest.py analyze \
     --stats smoke/ --seeds 2 --select-seeds 1 --first-token excl
 
-# 终端 2 — B1（与 A4 并行）
+# 终端 2 — B1（与 A4 并行；train-pq 不要和 A4 重叠）
 python3 scripts/llama3_stage_b.py collect-block \
     --model /路径/Meta-Llama-3-8B \
     --cal cal.jsonl --eval eval.jsonl \
     --layers $(seq 0 31) --mult 4 --seq-len 1024 \
     --out b1/
 
-# B2 试跑（1 层）——全量前必做
+# —— 确认 A4 已结束 —— 
+
+# B2 试跑（层 15）——全量前必做；先看 pilot_direction_check
 /usr/bin/time -f 'elapsed %e' python3 scripts/llama3_stage_b.py train-pq \
     --stats b1/ --layers 15 --seeds 3 --workers 8 --out b2_pilot/
 
-# 按试跑推算后再全量，例如：
+# 可选：层间耗时抽测（1 种子）
+python3 scripts/llama3_stage_b.py train-pq \
+    --stats b1/ --layers 1 --seeds 1 --workers 8 --out b2_probe_L1/
+
+# 方向检查通过且外推（×1.2）进窗口后，再全量：
 python3 scripts/llama3_stage_b.py train-pq \
     --stats b1/ --layers $(seq 0 31) --seeds 3 --workers 16 --out b2/
 
-# B3
+# B3（权重必须来自 train-pq 按中位规则写出的 npz）
 python3 scripts/llama3_stage_b.py ppl \
     --model /路径/Meta-Llama-3-8B \
     --eval-jsonl wikitext2_test.jsonl --seq-len 2048 \
@@ -83,16 +138,18 @@ python3 scripts/llama3_stage_b.py ppl \
 
 WikiText-2 **test** 做成每行 `{"text":...}` 的 jsonl，与 [phase_a.md](phase_a.md) A1 一致；**不要**用校准用的 train 划分报 PPL。
 
-## 5. 本窗口明确不覆盖
+## 6. 本窗口明确不覆盖
 
 - [ ] 阶段 D 正式复测（含是否纳入低秩路径）
 - [ ] 单层 16d 宽 ε 低秩验证
 - [ ] down 共享码本 / RVQ 全方案扫描
 - [ ] 把 B 的三版本结果写成「整模型已证明低秩不行」（见 phase_a 脚注）
 
-## 6. 收尾检查清单
+## 7. 收尾检查清单
 
-- [ ] A4：最优 ε 是否仍贴端点；记录预览结论（非契约定论）
-- [ ] B3：三版本 ΔPPL；对照 `T_ok=1.0` / `T_fail=3.0` 写分流
-- [ ] 若「仅块白化可接受」：脚注原文同步进试验计划 7.4（与冻结判断并列）
+- [ ] A4：已结束且最优 ε 是否仍贴端点；记录预览结论（非契约定论）
+- [ ] 层 15：`pilot_direction_check.ok == true` 后才全量
+- [ ] 外推使用了 ×1.2 或层 1/31 抽测
+- [ ] B3：三版本 ΔPPL；权重种子与 `b2_manifest.json` 一致；对照 `T_ok`/`T_fail`
+- [ ] 若「仅块白化可接受」：脚注同步进试验计划 7.4
 - [ ] D 触发勾选表留空或注明「本窗口未触发」
