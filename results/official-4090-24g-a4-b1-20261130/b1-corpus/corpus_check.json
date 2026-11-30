@@ -1,0 +1,18 @@
+{
+ "targets": {
+  "mlp_in": 16384,
+  "down_in": 57344
+ },
+ "need": 57344,
+ "need_recommended": 68812,
+ "isolation": {
+  "cal_docs": 153,
+  "eval_docs": 22,
+  "cal_unique": 153,
+  "eval_unique": 22,
+  "overlap_exact_docs": 0,
+  "cal_internal_dupes": 0,
+  "eval_internal_dupes": 0,
+  "ok": true
+ }
+}

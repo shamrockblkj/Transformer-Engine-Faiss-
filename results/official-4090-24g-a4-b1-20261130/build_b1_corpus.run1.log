@@ -1,0 +1,42 @@
+/root/sj-tmp/smoke-run/b1-corpus/cal.jsonl docs 153 usable_excl 72575
+Traceback (most recent call last):
+  File "/root/sj-tmp/smoke-run/build_b1_corpus.py", line 37, in <module>
+    a=take(c4(),O+"/cal.jsonl",seen);b=take(wiki(),O+"/eval.jsonl",seen)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/sj-tmp/smoke-run/build_b1_corpus.py", line 15, in take
+    for t in it:
+  File "/root/sj-tmp/smoke-run/build_b1_corpus.py", line 29, in wiki
+    ds=load_dataset("wikitext","wikitext-2-raw-v1",split="train");cur=[]
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/sj-tmp/miniconda3/envs/torch2.8_cuda12.8/lib/python3.12/site-packages/datasets/load.py", line 1667, in load_dataset
+    builder_instance = load_dataset_builder(
+                       ^^^^^^^^^^^^^^^^^^^^^
+  File "/root/sj-tmp/miniconda3/envs/torch2.8_cuda12.8/lib/python3.12/site-packages/datasets/load.py", line 1290, in load_dataset_builder
+    dataset_module = dataset_module_factory(
+                     ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/sj-tmp/miniconda3/envs/torch2.8_cuda12.8/lib/python3.12/site-packages/datasets/load.py", line 1182, in dataset_module_factory
+    raise e1 from None
+  File "/root/sj-tmp/miniconda3/envs/torch2.8_cuda12.8/lib/python3.12/site-packages/datasets/load.py", line 1157, in dataset_module_factory
+    ).get_module()
+      ^^^^^^^^^^^^
+  File "/root/sj-tmp/miniconda3/envs/torch2.8_cuda12.8/lib/python3.12/site-packages/datasets/load.py", line 600, in get_module
+    standalone_yaml_path = cached_path(
+                           ^^^^^^^^^^^^
+  File "/root/sj-tmp/miniconda3/envs/torch2.8_cuda12.8/lib/python3.12/site-packages/datasets/utils/file_utils.py", line 175, in cached_path
+    ).resolve_path(url_or_filename)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/sj-tmp/miniconda3/envs/torch2.8_cuda12.8/lib/python3.12/site-packages/huggingface_hub/hf_file_system.py", line 549, in resolve_path
+    parsed = parse_hf_uri(f"{constants.HF_PROTOCOL}{path}")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/sj-tmp/miniconda3/envs/torch2.8_cuda12.8/lib/python3.12/site-packages/huggingface_hub/utils/_hf_uris.py", line 319, in parse_hf_uri
+    return _parse_repo_body(location, type_, raw=raw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/sj-tmp/miniconda3/envs/torch2.8_cuda12.8/lib/python3.12/site-packages/huggingface_hub/utils/_hf_uris.py", line 617, in _parse_repo_body
+    raise HfUriError(uri=raw, msg=f"Repository id must be 'namespace/name', got '{repo_id}'.")
+huggingface_hub.errors.HfUriError: Invalid HF URI 'hf://datasets/wikitext@b08601e04326c79dfdd32d625aee71d232d685c3/.huggingface.yaml'. Repository id must be 'namespace/name', got 'wikitext'.
+Exception ignored in: <function ResourceTracker.__del__ at 0x7fcbd8b5b380>
+Traceback (most recent call last):
+  File "/root/sj-tmp/miniconda3/envs/torch2.8_cuda12.8/lib/python3.12/site-packages/multiprocess/resource_tracker.py", line 80, in __del__
+  File "/root/sj-tmp/miniconda3/envs/torch2.8_cuda12.8/lib/python3.12/site-packages/multiprocess/resource_tracker.py", line 89, in _stop
+  File "/root/sj-tmp/miniconda3/envs/torch2.8_cuda12.8/lib/python3.12/site-packages/multiprocess/resource_tracker.py", line 102, in _stop_locked
+AttributeError: '_thread.RLock' object has no attribute '_recursion_count'

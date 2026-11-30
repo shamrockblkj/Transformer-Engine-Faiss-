@@ -1,0 +1,43 @@
+nohup: ignoring input
+START Mon Nov 30 11:23:42 HKT 2026
+analyze 开始  文件=1  seeds=2  seeds_ext=2  eps_grid=[1e-06, 0.0001, 0.001, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0]  first_token=['excl']
+--- 文件 1/1  L15_mlp_in  +0s ---
+[L15_mlp_in excl] +0s  开始  d=4096  n_cal_snap=4096  seeds=2  seeds_ext=2  eps档=12
+[L15_mlp_in excl] +9s  校准倍数 1×d  (1/1)
+[L15_mlp_in excl] +71s  选ε 1/12 eps=1e-06
+[L15_mlp_in excl] +123s  选ε 2/12 eps=0.0001
+[L15_mlp_in excl] +171s  选ε 3/12 eps=0.001
+[L15_mlp_in excl] +218s  选ε 4/12 eps=0.01
+[L15_mlp_in excl] +266s  选ε 5/12 eps=0.03
+[L15_mlp_in excl] +313s  选ε 6/12 eps=0.1
+[L15_mlp_in excl] +359s  选ε 7/12 eps=0.3
+[L15_mlp_in excl] +405s  选ε 8/12 eps=1
+[L15_mlp_in excl] +450s  选ε 9/12 eps=3
+[L15_mlp_in excl] +495s  选ε 10/12 eps=10
+[L15_mlp_in excl] +539s  选ε 11/12 eps=30
+[L15_mlp_in excl] +583s  选ε 12/12 eps=100
+[L15_mlp_in excl] +630s  选中 ε=10  r=51
+[L15_mlp_in excl] +630s  路径 MSE  mlp.gate_proj  seed 0  (1/2)  paths=('raw', 'block', 'diag', 'lowrank')
+[L15_mlp_in excl] +724s  路径 MSE  mlp.gate_proj  seed 1  (2/2)  paths=('raw', 'block', 'diag', 'lowrank')
+[L15_mlp_in excl] +817s  路径 MSE  mlp.up_proj  seed 0  (1/2)  paths=('raw', 'block', 'diag', 'lowrank')
+[L15_mlp_in excl] +911s  路径 MSE  mlp.up_proj  seed 1  (2/2)  paths=('raw', 'block', 'diag', 'lowrank')
+[L15_mlp_in excl] +1359s  本位置完成  wall=1359s  verdict=nan
+
+=== L15_mlp_in  首 token excl  d=4096  n_cal=4090  n_eval=4092
+谱: top1 0.142  top8 0.268  top64 0.473  参与率 40.5  通道 max/med 119.7  >100x 1
+块条件数 min/med/max 1.14/1.77/137  减均值 med/max 1.57/26.7  截断 0
+低秩: ε=10  r=51  cond=55.9  尾部能量 0.5568
+rho: 中位 8.025  最大 229.693  加权 20.373  (弱方向 2540，低于数值底 591)
+  mlp.gate_proj: raw 0.0097±7.4e-05  block 0.007948±3.8e-05  diag 0.007914±5.8e-05  lowrank 0.009149±7.6e-06
+    配对(块−低秩) -0.001201±2.1e-05SE  z=-56.0  胜 0/2
+    r 扫描: r=25 0.009262(z=-23.7)  r=51 0.009149(z=0.0)  r=102 0.009099(z=12.8)  r=204 0.009041(z=5.7)
+  mlp.up_proj: raw 0.004812±1.9e-07  block 0.00422±8.4e-06  diag 0.004185±1.4e-05  lowrank 0.004706±4e-06
+    配对(块−低秩) -0.0004859±3.1e-06SE  z=-157.7  胜 0/2
+    r 扫描: r=25 0.004745(z=-3.7)  r=51 0.004706(z=0.0)  r=102 0.004655(z=11.4)  r=204 0.00464(z=9.1)
+最小校准倍数 {'block': '1 (仅一档，不判收敛)', 'lowrank': '1 (仅一档，不判收敛)'}  失败档 {}  r 序列 1:51 (仅一档，不归类)   判定 {'lowrank_beats_block': None, 'r_no_increase': None, 'eps_not_at_edge': True, 'lowrank_pass': nan, 'n_seeds': {'mlp.gate_proj': 2, 'mlp.up_proj': 2}, 'reason': '种子数 2 < 5'}
+
+汇总 lowrank_pass (1360s): {
+ "L15_mlp_in_excl": NaN
+}
+ANALYZE_EXIT=0
+END Mon Nov 30 11:46:22 HKT 2026
