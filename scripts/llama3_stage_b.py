@@ -3,6 +3,8 @@
 
 子命令
   collect-block  B1：一次前向采 32 层 FFN 激活的块对角 Σ（不存完整 d×d）+ 权重
+                 目标 token=mult×各位置 in_features（down_in=mult×14336），不是×4096
+  check-corpus   重跑前：按 down_in 核语料量 + cal/eval 文档哈希隔离（可选对照 ppl test 路径）
   train-pq       B2：只训 raw 与块白化；跳过选 ε / 校准扫描 / lowrank；多种子进程池并行
   ppl            B3：WikiText-2 test 标准因果 LM 困惑度（注入 train-pq 按中位规则写出的 npz）
   selftest       无 GPU / 无模型的合成自检
@@ -40,6 +42,8 @@ FFN_POS = {
     "mlp_in": ("mlp.gate_proj", ["mlp.gate_proj", "mlp.up_proj"]),
     "down_in": ("mlp.down_proj", ["mlp.down_proj"]),
 }
+# Llama 3 8B：目标 token = mult×d，必须按各位置真实 in_features，不能只用 mlp_in 的 4096
+EXPECTED_IN_FEATURES = {"mlp_in": 4096, "down_in": 14336}
 
 
 # ======================= 块对角累加（B1） =======================
@@ -125,16 +129,105 @@ def count_collect_tokens(tok, path, seq_len, min_len):
     return dict(tokens_with_bos=n_tok, sequences=n_seq, usable_excl_first=n_usable)
 
 
-def b1_targets(mult, positions):
-    """每层每位置目标累加 token（excl 后）。层间共享前向，墙钟由最苛刻位置决定。"""
-    # Llama3 8B FFN 输入维
-    dims = {"mlp_in": 4096, "down_in": 14336}
+def b1_targets(mult, positions, dims=None):
+    """每层每位置目标累加 token（excl 后）= mult × 该位置 in_features。
+
+    层间一次前向喂全部 hook，墙钟/语料由 **max(目标)** 决定——有 down_in 时是
+    mult×14336，绝不能写成草稿里的 mult×4096（只按 mlp_in 折算）。
+    """
+    dims = dims or EXPECTED_IN_FEATURES
     out = {}
     for pos in positions:
         if pos not in dims:
             raise ValueError(f"未知 position {pos}")
         out[pos] = int(mult * dims[pos])
     return out
+
+
+def doc_text_hash(text: str) -> str:
+    import hashlib
+    return hashlib.sha256(text.strip().encode("utf-8")).hexdigest()
+
+
+def load_doc_hashes(path: str) -> list[tuple[str, str]]:
+    """返回 [(hash, 预览), ...]，按文件顺序。"""
+    rows = []
+    for text in _iter_docs(path):
+        rows.append((doc_text_hash(text), text[:80].replace("\n", " ")))
+    return rows
+
+
+def check_corpus_isolation(cal_path, eval_path, ppl_test_path=None):
+    """核对 cal↔eval 文档哈希不重叠；可选提醒 ppl 用 test 而非 eval 文件。"""
+    cal = load_doc_hashes(cal_path)
+    ev = load_doc_hashes(eval_path)
+    cal_h = {h for h, _ in cal}
+    ev_h = {h for h, _ in ev}
+    overlap = cal_h & ev_h
+    report = {
+        "cal_docs": len(cal),
+        "eval_docs": len(ev),
+        "cal_unique": len(cal_h),
+        "eval_unique": len(ev_h),
+        "overlap_exact_docs": len(overlap),
+        "cal_internal_dupes": len(cal) - len(cal_h),
+        "eval_internal_dupes": len(ev) - len(ev_h),
+        "ok": len(overlap) == 0 and len(cal) == len(cal_h) and len(ev) == len(ev_h),
+    }
+    if ppl_test_path:
+        same_as_eval = os.path.samefile(eval_path, ppl_test_path) if (
+            os.path.isfile(eval_path) and os.path.isfile(ppl_test_path)
+        ) else (os.path.abspath(eval_path) == os.path.abspath(ppl_test_path))
+        report["ppl_test_path"] = ppl_test_path
+        report["eval_is_same_file_as_ppl_test"] = bool(same_as_eval)
+        if same_as_eval:
+            report["ok"] = False
+            report["ppl_isolation_error"] = (
+                "激活 eval 与 ppl 的 WikiText-2 test 是同一文件；"
+                "eval 须用 train，ppl 须用 test。"
+            )
+    return report
+
+
+def cmd_check_corpus(args):
+    """重跑 B1 前：语料量（按 down_in）+ cal/eval 哈希隔离 + 可选 ppl test 路径。"""
+    targets = b1_targets(args.mult, args.positions)
+    need = max(targets.values())
+    need_rec = int(need * args.margin)
+    print(f"位置目标 token（excl）: {targets}")
+    print(f"预检门槛 need=max= {need}；建议备料 need×{args.margin}= {need_rec}")
+    assert targets.get("down_in", 0) >= targets.get("mlp_in", 0), (
+        "down_in 目标必须 ≥ mlp_in；若相反说明仍按 4096 折算，逻辑错误"
+    )
+
+    from transformers import AutoTokenizer
+    tok = AutoTokenizer.from_pretrained(args.model) if args.model else None
+    if tok is None:
+        raise SystemExit("check-corpus 需要 --model 以按分词器统计 usable token")
+
+    for split, path in (("cal", args.cal), ("eval", args.eval)):
+        st = count_collect_tokens(tok, path, args.seq_len, args.min_len)
+        ok = st["usable_excl_first"] >= need
+        flag = "OK" if ok else "FAIL"
+        print(
+            f"  [{flag}] {split}: usable_excl={st['usable_excl_first']}  "
+            f"序列={st['sequences']}  建议≥{need_rec}"
+        )
+        if not ok:
+            raise SystemExit(f"{split} 未达 down_in 目标 {need}")
+
+    iso = check_corpus_isolation(args.cal, args.eval, args.ppl_test)
+    print(json.dumps({"isolation": iso}, ensure_ascii=False, indent=1))
+    if not iso["ok"]:
+        raise SystemExit("语料隔离检查未通过：见上方 isolation 字段")
+    print("check-corpus 通过：量够（按 down_in）且 cal∩eval 文档哈希为空。")
+    if args.out:
+        os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+        with open(args.out, "w", encoding="utf-8") as f:
+            json.dump(
+                {"targets": targets, "need": need, "need_recommended": need_rec, "isolation": iso},
+                f, ensure_ascii=False, indent=1,
+            )
 
 
 def estimate_weight_bytes(n_layers, positions, dtype_bytes=2):
@@ -160,13 +253,32 @@ def collect_block(args):
     layers = list(args.layers)
     targets = b1_targets(args.mult, positions)
     need = max(targets.values())
+    if "down_in" in targets and "mlp_in" in targets and targets["down_in"] <= targets["mlp_in"]:
+        raise SystemExit(
+            f"内部错误：down_in 目标 {targets['down_in']} 应大于 mlp_in {targets['mlp_in']}；"
+            f"禁止只用 mult×4096。"
+        )
     print(
-        f"B1 目标（excl 后）：{targets} → 至少需要 usable≈{need} token/"
-        f"份语料（cal 与 eval 各一份）。层数={len(layers)} 只增加 hook，不倍增 token。",
+        f"B1 目标（excl 后）= mult×各位置 d：{targets} → 语料需 usable≥{need} "
+        f"（有 down_in 时即 mult×{EXPECTED_IN_FEATURES['down_in']}，不是×4096）。"
+        f"层数={len(layers)} 只增加 hook，不倍增 token。",
         flush=True,
     )
 
-    # 先预检语料，避免加载权重写盘后再因语料失败
+    iso = check_corpus_isolation(args.cal, args.eval, getattr(args, "ppl_test", None))
+    print(
+        f"  隔离预检：cal_docs={iso['cal_docs']} eval_docs={iso['eval_docs']} "
+        f"overlap={iso['overlap_exact_docs']} "
+        f"cal_dupes={iso['cal_internal_dupes']} eval_dupes={iso['eval_internal_dupes']}",
+        flush=True,
+    )
+    if not iso["ok"]:
+        raise SystemExit(
+            "cal/eval 文档哈希隔离未通过（有重叠或文件内重复，或与 ppl test 同文件）。"
+            "扩语料后请跑 check-corpus 或保证顺序追加的文档哈希不撞车。"
+        )
+
+    # 先预检语料量，避免加载权重写盘后再因语料失败
     for split, path in (("cal", args.cal), ("eval", args.eval)):
         stats = count_collect_tokens(tok, path, args.seq_len, args.min_len)
         print(
@@ -177,10 +289,10 @@ def collect_block(args):
         if stats["usable_excl_first"] < need:
             raise SystemExit(
                 f"{split} 语料不够：usable_excl={stats['usable_excl_first']} < 需要 {need} "
-                f"（由 down_in 的 mult×14336 决定）。"
-                f"摸底 cal.jsonl（约 1.9 万 token）只够 mult=1 的 mlp_in；"
-                f"请从 C4 train 再切文档，使 cal/eval 各至少 ~{int(need * 1.2)} usable token "
-                f"（seq_len={args.seq_len} 时大约 ≥{math.ceil(need * 1.2 / max(args.seq_len - 1, 1))} 条满序列）。"
+                f"（由 down_in 的 mult×14336={args.mult * EXPECTED_IN_FEATURES['down_in']} 决定，"
+                f"不是 mlp_in 的 mult×4096={args.mult * EXPECTED_IN_FEATURES['mlp_in']}）。"
+                f"请从 C4 train / WikiText-2 train 再切，使 cal/eval 各至少 ~{int(need * 1.2)} usable；"
+                f"扩完后务必 check-corpus 做哈希去重。"
             )
 
     w_bytes = estimate_weight_bytes(len(layers), positions, dtype_bytes=2)
@@ -206,6 +318,24 @@ def collect_block(args):
     dev = next(model.parameters()).device
     zeros = lambda s: torch.zeros(s, dtype=torch.float64, device=dev)
     to_np = lambda t: t.detach().cpu().numpy()
+
+    # 用真实 in_features 再钉死目标（防止 EXPECTED_* 与检查点不一致）
+    measured = {}
+    for pos in positions:
+        d = _get_mod(layers_m[layers[0]], FFN_POS[pos][0]).in_features
+        measured[pos] = int(d)
+        if d != EXPECTED_IN_FEATURES[pos]:
+            raise RuntimeError(
+                f"{pos} in_features={d}，与冻结的 {EXPECTED_IN_FEATURES[pos]} 不一致"
+            )
+    live_targets = b1_targets(args.mult, positions, dims=measured)
+    if live_targets != targets:
+        raise RuntimeError(f"目标不一致：预检 {targets} vs 模块 {live_targets}")
+    print(
+        f"已核对模块 d={measured}；累加器目标=mult×d → {live_targets} "
+        f"（down_in 累加器要采满 {live_targets.get('down_in', '—')}，不是 {args.mult * 4096}）",
+        flush=True,
+    )
 
     for l in layers:
         for pos in positions:
@@ -235,7 +365,10 @@ def collect_block(args):
             for pos in positions:
                 mod = _get_mod(layers_m[l], FFN_POS[pos][0])
                 d = mod.in_features
+                # 关键：按该 hook 模块的 in_features，down_in 为 14336 而非 4096
                 target = int(args.mult * d)
+                if target != live_targets[pos]:
+                    raise RuntimeError(f"L{l}_{pos} 目标 {target} != {live_targets[pos]}")
                 acc = BlockAccum(d, D_SUB, target, zeros, to_np, chunk=args.accum_chunk)
                 slot = {"acc": acc}
 
@@ -752,6 +885,29 @@ def selftest(_args):
     m0 = mse_blocks(W, Wh, B)
     m1 = mse_blocks(W, Wb, B)
     print(f"selftest 核 ok  roundtrip={rt:.2e}  raw_mse={m0:.4g}  block_mse={m1:.4g}")
+    tg = b1_targets(4, ["mlp_in", "down_in"])
+    if tg != {"mlp_in": 16384, "down_in": 57344}:
+        raise AssertionError(f"b1_targets 必须按 down_in×14336：{tg}")
+    print("selftest b1_targets ok", tg)
+
+    with tempfile.TemporaryDirectory() as td:
+        # 隔离：两份不重叠 / 故意重叠应失败
+        cal_p = os.path.join(td, "cal.jsonl")
+        ev_p = os.path.join(td, "eval.jsonl")
+        with open(cal_p, "w", encoding="utf-8") as f:
+            f.write(json.dumps({"text": "alpha doc one"}, ensure_ascii=False) + "\n")
+            f.write(json.dumps({"text": "alpha doc two"}, ensure_ascii=False) + "\n")
+        with open(ev_p, "w", encoding="utf-8") as f:
+            f.write(json.dumps({"text": "beta doc one"}, ensure_ascii=False) + "\n")
+        iso_ok = check_corpus_isolation(cal_p, ev_p)
+        if not iso_ok["ok"] or iso_ok["overlap_exact_docs"] != 0:
+            raise AssertionError(iso_ok)
+        with open(ev_p, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"text": "alpha doc one"}, ensure_ascii=False) + "\n")
+        iso_bad = check_corpus_isolation(cal_p, ev_p)
+        if iso_bad["ok"] or iso_bad["overlap_exact_docs"] != 1:
+            raise AssertionError(iso_bad)
+        print("selftest isolation ok")
 
     with tempfile.TemporaryDirectory() as td:
         stats = os.path.join(td, "stats")
@@ -821,6 +977,22 @@ def main(argv=None):
     c.add_argument("--min-len", type=int, default=64)
     c.add_argument("--accum-chunk", type=int, default=512)
     c.add_argument("--device", default="cuda")
+    c.add_argument(
+        "--ppl-test", default=None,
+        help="可选：WikiText-2 test jsonl 路径；若与 --eval 同文件则拒绝（激活须用 train）",
+    )
+
+    cc = sub.add_parser("check-corpus", help="B1 重跑前：down_in 语料量 + 哈希隔离")
+    cc.add_argument("--model", required=True)
+    cc.add_argument("--cal", required=True)
+    cc.add_argument("--eval", required=True)
+    cc.add_argument("--ppl-test", default=None, help="可选，核对未误用 test 当激活 eval")
+    cc.add_argument("--positions", nargs="+", default=["mlp_in", "down_in"], choices=list(FFN_POS))
+    cc.add_argument("--mult", type=int, default=4)
+    cc.add_argument("--margin", type=float, default=1.2, help="建议备料倍数")
+    cc.add_argument("--seq-len", type=int, default=1024)
+    cc.add_argument("--min-len", type=int, default=64)
+    cc.add_argument("--out", default=None, help="可选写入 corpus_check.json")
 
     t = sub.add_parser("train-pq", help="B2 精简 PQ（raw+块白化，并行）")
     t.add_argument("--stats", required=True, help="collect-block 输出目录")
@@ -848,6 +1020,7 @@ def main(argv=None):
         a.layers = _parse_layers([str(x) for x in a.layers])
     {
         "collect-block": collect_block,
+        "check-corpus": cmd_check_corpus,
         "train-pq": train_pq,
         "ppl": ppl_eval,
         "selftest": selftest,

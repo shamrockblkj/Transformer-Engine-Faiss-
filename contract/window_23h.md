@@ -110,7 +110,11 @@ python3 scripts/llama3_retest.py analyze \
     --stats smoke/ --seeds 2 --select-seeds 1 --first-token excl
 
 # 终端 2 — B1（与 A4 并行；train-pq 不要和 A4 重叠）
-# 语料：cal/eval 各需 usable_excl ≥ mult×14336（mult=4 → 57344；建议备 ~7 万）
+# 语料：目标按 down_in 的 mult×14336（不是×4096）；建议备 ~7 万；扩完先 check-corpus
+python3 scripts/llama3_stage_b.py check-corpus \
+    --model /路径/Meta-Llama-3-8B \
+    --cal cal.jsonl --eval eval.jsonl \
+    --ppl-test wikitext2_test.jsonl --mult 4 --out corpus_check.json
 # 磁盘：fp16 权重约 11GB；先删失败半成品 b1/。现场状态见 a4_b1_status.md
 python3 scripts/llama3_stage_b.py collect-block \
     --model /路径/Meta-Llama-3-8B \

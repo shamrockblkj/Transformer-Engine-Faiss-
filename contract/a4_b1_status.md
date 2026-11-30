@@ -31,12 +31,28 @@
 - 启动约剩 24GB → 现约 2.3GB（已用 96%）。
 - 主因很可能是失败前已写出 **32 层 FFN 权重**（fp32 时约 **22GB**）。脚本已改为 **fp16 ≈ 11GB**，并在写盘前预检语料与磁盘。
 
+### 目标 token 逻辑（已在代码落实，非仅文档）
+
+- 每个 hook：`target = mult × module.in_features` → `down_in` 为 **mult×14336**，`mlp_in` 为 mult×4096。  
+- 语料预检门槛 = `max(各位置目标)`，有 `down_in` 时即 **57344**（mult=4），**不是**草稿里的 `mult×4096`。  
+- 加载模型后会再断言 `in_features` 与目标一致。层数只加 hook，不倍增 token。
+
 ### 重跑前建议
 
 1. `du -sh` 查 `b1/`、失败半成品、旧缓存；删未完成 `b1/`，腾出 ≥15GB。  
-2. 从 C4 **train** 重切 `cal.jsonl`，WikiText-2 **train** 重切 `eval.jsonl`（激活评估，不是 test PPL），使各自 `usable_excl ≥ 57344`，建议按 **×1.2 ≈ 7 万** 备料（`seq_len=1024` 大约 ≥70 条满序列）。  
-3. `git pull` 含预检的 `llama3_stage_b.py` 后再 `collect-block`。  
-4. **仍等 A4 已结束**（本次已满足）再开 `train-pq`。
+2. 从 C4 **train** 扩 `cal.jsonl`，WikiText-2 **train** 扩 `eval.jsonl`（激活用；**PPL 另备 test**），使各自 `usable_excl ≥ 57344`，建议 **×1.2 ≈ 7 万**。  
+3. 扩完后做**文档哈希隔离**（不要假设「同一 shard 顺序往下取」一定不重叠）：
+
+```bash
+python3 scripts/llama3_stage_b.py check-corpus \
+    --model /路径/Meta-Llama-3-8B \
+    --cal cal.jsonl --eval eval.jsonl \
+    --ppl-test wikitext2_test.jsonl \
+    --mult 4 --out corpus_check.json
+```
+
+4. `git pull` 后 `collect-block`（可加同一 `--ppl-test`）；预检通过前不开 `train-pq`。  
+5. A4 已结束，可在 B1 成功后再开层 15 `train-pq`。
 
 ## 尚未开始
 
