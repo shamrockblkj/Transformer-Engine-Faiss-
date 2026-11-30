@@ -63,6 +63,11 @@
 | WikiText-2 test | `$ROOT/b1-corpus/wikitext2_test.jsonl`（或主机实际路径） |
 | 模型 | `/root/sj-tmp/models/Meta-Llama-3-8B` |
 
+语料隔离提醒（与 [phase_a.md](phase_a.md) A1、[window_23h.md](window_23h.md) §5.1 一致）：
+
+- **做**：cal ↔ eval 文档 SHA256 不重叠；可选检查 eval 与 ppl-test **不是同一文件**（train vs test 路径搞反）。
+- **不做**：**C4 cal ↔ WikiText-2 test（B3）正文哈希互查**——跨语料库，不需要；同理 C4 ↔ WikiText-2 train 也不互查。A1 禁止的是「校准误用 WikiText-2 test」，不是要求三边哈希两两为空。
+
 ## 4. 一键脚本
 
 仓库内（拉最新分支后）：

@@ -17,7 +17,7 @@
 | 激活评估语料 | WikiText-2 **train**（与 PPL 的 test 分开） |
 | B3 PPL 语料 | WikiText-2 **test**（独立 jsonl） |
 
-语料隔离：`check-corpus` 强制 **cal↔eval 文档哈希不重叠**，并（可选）拒绝「激活 eval 与 ppl-test 同一文件」。**C4 与 WikiText-2 跨语料库，不要求正文哈希互查。** 详见 [window_23h.md](window_23h.md) §5.1。
+语料隔离：`check-corpus` 强制 **cal↔eval 文档哈希不重叠**，并（可选）拒绝「激活 eval 与 ppl-test 同一文件」。**C4 校准 ↔ WikiText-2（含 B3 用的 test）跨语料库，不要求正文哈希互查——不是遗漏，是刻意不做。** 详见 [window_23h.md](window_23h.md) §5.1。
 
 阶段 B 三版本：FP16、raw PQ、块白化 PQ。注意力本轮保持原精度，只动 FFN。
 

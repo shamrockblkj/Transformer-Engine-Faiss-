@@ -165,7 +165,8 @@ python3 scripts/llama3_stage_b.py ppl \
     --version block --out b3/block.json
 ```
 
-WikiText-2 **test** 做成每行 `{"text":...}` 的 jsonl，与 [phase_a.md](phase_a.md) A1 一致；**不要**用校准用的 train 划分报 PPL。
+WikiText-2 **test** 做成每行 `{"text":...}` 的 jsonl，与 [phase_a.md](phase_a.md) A1 一致；**不要**用校准用的 train 划分报 PPL。  
+B3 的 test 与 C4 cal **不需要**文档哈希互查（跨库）；`check-corpus` 对 `--ppl-test` 只防「误把 eval 文件当成 test」，不比较 C4↔WikiText 正文。
 
 ## 6. 本窗口明确不覆盖
 
