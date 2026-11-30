@@ -29,17 +29,22 @@
 
 ## 2. 门禁（脚本会打印，人工确认）
 
-### 2.1 方向（硬）
+### 2.1 方向（硬）— `judge_b2_pilot.py` / `b2_pilot/GO`
 
-层 15 的 `L15.mlp.gate_proj` / `up_proj` / `down_proj`：**block MSE &lt; raw MSE**。  
-任一反向 → **NO-GO**，禁止全量。
+层 15 的 `L15.mlp.gate_proj` / `up_proj` / `down_proj`：**三者都必须** block MSE &lt; raw MSE。  
+**down 不豁免。** 任一反向 → **NO-GO**，禁止 `run_b2_full.sh`。  
+`--confirm-go` = 人工确认该硬门已过（通常已有 `b2_pilot/GO` stamp）。
 
-### 2.2 降幅（软，分开记）
+### 2.2 降幅（软，分开记；不改硬门）
 
 | 矩阵 | 怎么读 |
 |---|---|
-| gate / up | 对照摸底约 18% / 12%；明显偏小可标「口径差」（块对角 MSE vs 摸底完整 Σ），仍可 GO |
-| down | **无摸底参照**；方向过但幅度弱 → 记「效果弱」，**不要**写成口径差；是否在 C 加力另决 |
+| gate / up | 对照摸底约 18% / 12%；明显偏小可标「口径差」（块对角 MSE vs 摸底完整 Σ）；**仍须过硬门**，仍可 GO |
+| down | **无摸底参照**；已过硬门但幅度弱 → 记「效果弱」，**不要**写成口径差；是否在 C 加力另决 |
+
+### 2.2b B3 权重与全量产物同一份
+
+`run_b3_ppl.sh` 默认注入 `b2/raw_weights.npz` 与 `b2/block_weights.npz`（`run_b2_full.sh` → `train-pq` 按中位种子落盘），**不重跑 PQ**。
 
 ### 2.3 外推（硬预算）
 

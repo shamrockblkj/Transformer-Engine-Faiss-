@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 # B2 全量 0–31：必须显式 --confirm-go（且建议已有 b2_pilot/GO）。
+#
+# --confirm-go 含义：操作者确认层15试跑已通过 judge_b2_pilot 硬门
+#   （gate/up/down 均 block<raw；软标注口径差/效果弱不豁免）。
+# 产出 raw_weights.npz / block_weights.npz = 中位种子量化权重，供 run_b3_ppl.sh 直接注入。
+#
 # 用法：
 #   bash scripts/run_b2_full.sh --confirm-go
 #   bash scripts/run_b2_full.sh --confirm-go --seeds 2 --workers 16

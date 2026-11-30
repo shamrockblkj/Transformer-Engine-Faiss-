@@ -1,5 +1,14 @@
 #!/usr/bin/env bash
 # B3：三版本 WikiText-2 test 困惑度（fp16 / raw / block）。
+#
+# 权重来源（方案 A，不重训）：
+#   默认读 run_b2_full.sh 产出目录里的
+#     $WDIR/raw_weights.npz
+#     $WDIR/block_weights.npz
+#   这两份正是 train-pq 按「每矩阵×路径 MSE 中位种子」落盘的量化权重
+#  （与同目录 b2_manifest.json → matrices.*.{raw,block}.seed 对应）。
+#   ppl 只注入 npz，不会再次调用 PQ / Faiss。
+#
 # 用法：
 #   export SMOKE_ROOT=/root/sj-tmp/smoke-run MODEL=/root/sj-tmp/models/Meta-Llama-3-8B
 #   bash scripts/run_b3_ppl.sh
@@ -51,10 +60,28 @@ run_one() {
 }
 
 run_one fp16
-[[ -f "$WDIR/raw_weights.npz" ]] || { echo "缺少 $WDIR/raw_weights.npz" >&2; exit 1; }
-[[ -f "$WDIR/block_weights.npz" ]] || { echo "缺少 $WDIR/block_weights.npz" >&2; exit 1; }
-run_one raw "$WDIR/raw_weights.npz"
-run_one block "$WDIR/block_weights.npz"
+RAW_NPZ="$WDIR/raw_weights.npz"
+BLK_NPZ="$WDIR/block_weights.npz"
+MAN="$WDIR/b2_manifest.json"
+[[ -f "$RAW_NPZ" ]] || { echo "缺少 $RAW_NPZ（应为 run_b2_full 落盘的中位种子权重）" >&2; exit 1; }
+[[ -f "$BLK_NPZ" ]] || { echo "缺少 $BLK_NPZ" >&2; exit 1; }
+echo "B3 将注入（方案A，不重训）:"
+echo "  raw   -> $RAW_NPZ"
+echo "  block -> $BLK_NPZ"
+if [[ -f "$MAN" ]]; then
+  python3 - <<PY
+import json
+man=json.load(open("$MAN"))
+print("  对应 manifest:", "$MAN")
+print("  weight_strategy:", man.get("weight_strategy"), " seed_rule:", (man.get("seed_rule") or "")[:60], "...")
+n=len(man.get("matrices") or {})
+print(f"  matrices 条目数={n}（每条含 raw/block 选中的 seed）")
+PY
+else
+  echo "  警告：未找到 $MAN，仍将注入上述 npz；建议全量目录保留 manifest 以便追溯种子。" >&2
+fi
+run_one raw "$RAW_NPZ"
+run_one block "$BLK_NPZ"
 
 python3 - <<PY
 import json, os

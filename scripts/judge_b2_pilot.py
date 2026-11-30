@@ -2,10 +2,17 @@
 """判读 B2 层 15 试跑产物 b2_manifest.json → GO / NO-GO。
 
 规则对齐 contract/window_23h.md §3.1 与 contract/next_b2_plan.md：
-  - 硬门：每个矩阵 block_mse < raw_mse
-  - gate/up 降幅相对摸底偏小 → 标口径差，不阻 GO
-  - down 方向过但幅度弱 → 标效果弱，不阻 GO，也不归为口径差
-  - 打印 ×1.2 外推小时，供人工对照剩余机时
+
+硬门（写入 GO stamp 的唯一否决条件）
+  - **gate / up / down 三个矩阵都必须** block_mse < raw_mse。
+  - down **没有例外**，不因「无摸底参照」或「幅度弱」而豁免硬门。
+  - 任一矩阵 block ≥ raw → NO-GO，禁止 run_b2_full.sh。
+
+软标注（不影响硬门，只写备注）
+  - gate/up 降幅相对摸底偏小 → 标「口径差」，仍可 GO。
+  - down 方向过但降幅 < DOWN_WEAK → 标「效果弱」，仍可 GO，且**不**归为口径差。
+
+另打印 ×1.2 外推小时，供人工对照剩余机时（预算超标不自动改 NO-GO）。
 
 用法：
   python3 scripts/judge_b2_pilot.py --manifest b2_pilot/b2_manifest.json
@@ -54,9 +61,14 @@ def main(argv=None):
     print("=== B2 试跑判读 ===")
     print(f"manifest: {args.manifest}")
     print(f"layers={man.get('layers')} seeds={man.get('seeds')} point_estimate={man.get('point_estimate')}")
+    print(
+        "硬门：gate/up/down 均须 block<raw（down 不豁免）。"
+        "软标注：口径差(gate/up) / 效果弱(down) 不改变硬门。"
+    )
 
     hard_ok = True
     notes = []
+    hard_keys = []
     for key, row in sorted(mats.items()):
         raw = float(row["raw_mse"])
         blk = float(row["block_mse"])
@@ -64,30 +76,38 @@ def main(argv=None):
         better = bool(row.get("block_better", blk < raw))
         name = key.split(".", 1)[-1] if "." in key else key
         short = name  # mlp.gate_proj
-        flag = "OK" if better else "FAIL"
+        flag = "硬门OK" if better else "硬门FAIL"
         if not better:
             hard_ok = False
+            hard_keys.append(key)
         line = f"  [{flag}] {key}: raw={raw:.6g}  block={blk:.6g}  降幅={imp:.1%}"
         tag = None
         if better and short in SMOKE_REF:
             ref = SMOKE_REF[short]
             if math.isfinite(imp) and imp < ref * CALIBER_RATIO:
-                tag = "口径差（相对摸底参照偏小；块对角MSE vs 摸底完整Σ）"
+                tag = "软标注·口径差（不豁免硬门；块对角MSE vs 摸底完整Σ）"
                 notes.append(f"{key}: {tag} 实得{imp:.1%} 参照≈{ref:.0%}")
         if better and short.endswith("down_proj"):
             if math.isfinite(imp) and 0 < imp < DOWN_WEAK:
-                tag = "效果弱（down无摸底参照；勿归为口径差）"
+                tag = "软标注·效果弱（down计入硬门且已过；勿归为口径差）"
                 notes.append(f"{key}: {tag} 降幅={imp:.1%}")
             elif math.isfinite(imp) and imp >= DOWN_WEAK:
-                tag = "down方向过且有一定幅度（仍无摸底参照）"
+                tag = "软标注·down方向过且有一定幅度（仍无摸底参照）"
         if tag:
             line += f"  → {tag}"
         print(line)
 
-    dir_ok = hard_ok and bool(pdc.get("ok", hard_ok))
+    # 以本脚本重算为准；manifest 内 pilot_direction_check.ok 应一致
+    dir_ok = hard_ok
+    if pdc and "ok" in pdc and bool(pdc["ok"]) != hard_ok:
+        notes.append(
+            f"警告：manifest.pilot_direction_check.ok={pdc['ok']} 与本脚本硬门={hard_ok} 不一致，以本脚本为准"
+        )
     est = man.get("estimate_32layer_wall_hours")
     est12 = man.get("estimate_32layer_wall_hours_x1_2")
-    print(f"方向硬门: {'PASS' if dir_ok else 'FAIL'}")
+    print(f"方向硬门: {'PASS' if dir_ok else 'FAIL'}" + (
+        f"（失败矩阵: {', '.join(hard_keys)}）" if hard_keys else "（gate/up/down 全部 block<raw）"
+    ))
     if est is not None:
         print(f"外推 32 层: {est:.2f} h（×1.2 ≈ {est12:.2f} h）")
     if notes:
