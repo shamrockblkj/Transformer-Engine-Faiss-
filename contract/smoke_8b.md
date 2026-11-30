@@ -44,7 +44,22 @@ python3 scripts/llama3_retest.py analyze \
     --stats smoke/ --seeds 2 --select-seeds 1
 ```
 
+`--seeds-ext` 默认跟随 `--seeds`，不会再默默补到 20。正式复测要加种子时显式传 `--seeds 5 --seeds-ext 20`。宽 ε 网格与分流阈值见 [phase_a.md](phase_a.md)。
+
 `--layers 15` 是 `model.layers` 的下标，也就是第 16 层。请记下 `collect` 和 `analyze` 各自的墙钟时间，后面只优化最慢的那一段。
+
+### A4：宽 ε 重跑（不重新 collect）
+
+测量主机上对已有 `smoke/*_stats.npz` / `*_weights.npz`：
+
+```bash
+python3 scripts/llama3_retest.py analyze \
+    --stats smoke/ \
+    --seeds 2 --select-seeds 1 \
+    --first-token excl
+```
+
+默认 ε 网格已含 10/30/100。若最优 ε 仍贴端点，继续加宽，仍不下低秩最终结论。
 
 ## 回传
 

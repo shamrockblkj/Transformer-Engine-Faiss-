@@ -14,17 +14,21 @@
   判定：低秩对块白化的配对差值 > 3 个配对标准误；不足时自动加到 --seeds-ext 个种子再判
   r 扫描：r > r_eff 且 z 落在 [1, 6) 时，这张权重的种子加到 --seeds-ext，两项判定重算
   最终种子数少于 --min-seeds（默认 5）时不判通过也不判不通过
+  --seeds-ext 默认跟随 --seeds；正式复测若要加种子，显式传 --seeds-ext 20
+  默认 ε 网格含 10/30/100；可用 --eps-grid 覆盖（见 contract/phase_a.md）
 
 示例
   # 正式复测。层和位置按契约，默认 5 个种子，不够再加到 20。
   python llama3_retest.py collect --model meta-llama/Meta-Llama-3-8B \
       --cal cal.jsonl --eval eval.jsonl --layers 1 15 --positions attn_in o_in mlp_in --out runs/
-  python llama3_retest.py analyze --stats runs/ --d-sub 4 --k 256
+  python llama3_retest.py analyze --stats runs/ --d-sub 4 --k 256 --seeds 5 --seeds-ext 20
   python llama3_retest.py selftest
-  # 流程摸底：只看能不能跑完，不能据此采纳低秩。
+  # 流程摸底：只看能不能跑完，不能据此采纳低秩。seeds-ext 跟随 seeds，不会默默补到 20。
   python llama3_retest.py collect --model meta-llama/Meta-Llama-3-8B \
       --cal cal.jsonl --eval eval.jsonl --layers 15 --positions mlp_in --mult 1 --out smoke/
   python llama3_retest.py analyze --stats smoke/ --seeds 2 --select-seeds 1
+  # 宽 ε 1d 预览（A4）：对已有 smoke/ 重跑，不重新 collect。
+  python llama3_retest.py analyze --stats smoke/ --seeds 2 --select-seeds 1 --first-token excl
 cal.jsonl / eval.jsonl：每行一个 {"text": ...}，两份文件的文档互不重叠（按文档切分，不按 token）。
 """
 import argparse, glob, json, math, os, sys, time, warnings
@@ -38,7 +42,8 @@ except ImportError:
 MAX_PPC = 256          # Faiss 每个质心最多用的训练点；行数 < k×MAX_PPC 时不起作用
 SNAP_MULTS = (0.75, 1, 1.5, 2, 3, 4, 6, 8, 12, 16)   # 校准快照（×d token），0.75n 用于 fit/val 切分
 SCAN_MULTS = (1, 2, 4, 8, 16)
-EPS_GRID = (1e-6, 1e-4, 1e-3, 1e-2, 3e-2, 1e-1, 3e-1, 1.0, 3.0)
+# 含宽档 10/30/100：摸底 ε=3 贴端点，A4 必须用宽网格再判（contract/phase_a.md）
+EPS_GRID = (1e-6, 1e-4, 1e-3, 1e-2, 3e-2, 1e-1, 3e-1, 1.0, 3.0, 10.0, 30.0, 100.0)
 POSITIONS = {   # 名称: (挂 hook 的模块, 共用这个 Σ 的权重)
     "attn_in": ("self_attn.q_proj", ["self_attn.q_proj", "self_attn.k_proj", "self_attn.v_proj"]),
     "o_in":    ("self_attn.o_proj", ["self_attn.o_proj"]),
@@ -477,12 +482,15 @@ def spectrum_metrics(w, S, m, cfg):
                 block_eps_over_lmin=q(bi["eps_over_lmin"]), block_clipped=bi["clipped"])
 
 
-def select_eps(Ws, Sfit, Sval, cfg):
+def select_eps(Ws, Sfit, Sval, cfg, progress=None):
     w, V = sym_eig(Sfit)
     raw = {nm: np.mean([mse_S(W, recon("raw", W, {}, s, cfg), Sval) for s in cfg.select_seeds])
            for nm, W in Ws.items()}
     curve = []
-    for eps in cfg.eps_grid:
+    n_eps = len(cfg.eps_grid)
+    for i_eps, eps in enumerate(cfg.eps_grid):
+        if progress is not None:
+            progress(f"选ε {i_eps + 1}/{n_eps} eps={eps:g}")
         L = LowRank(w, V, eps)
         rel = [np.mean([mse_S(W, recon("lowrank", W, {"lowrank": L}, s, cfg), Sval)
                         for s in cfg.select_seeds]) / raw[nm] for nm, W in Ws.items()]
@@ -510,13 +518,22 @@ def scan_label(n_scan, mult, mmax):
     return converged, label
 
 
-def analyze_position(cal, ev, Ws, cfg, excl):
+def analyze_position(cal, ev, Ws, cfg, excl, tag=""):
+    t0 = time.time()
+    ft = "excl" if excl else "incl"
+    prefix = f"[{tag} {ft}]" if tag else f"[{ft}]"
+
+    def progress(msg):
+        print(f"{prefix} +{time.time() - t0:.0f}s  {msg}", flush=True)
+
     d = next(iter(Ws.values())).shape[1]
     N = cal.snaps[-1]
+    progress(f"开始  d={d}  n_cal_snap={N}  seeds={cfg.seeds.stop if hasattr(cfg.seeds, 'stop') else len(list(cfg.seeds))}  "
+             f"seeds_ext={cfg.seeds_ext}  eps档={len(cfg.eps_grid)}")
     Se, _, n_eval = ev.get(0, ev.snaps[-1], excl)
     Sfull, mfull, n_cal = cal.get(0, N, excl)
     w, V = sym_eig(Sfull)
-    out = dict(first_token="excl" if excl else "incl", d=d, n_cal=n_cal, n_eval=n_eval,
+    out = dict(first_token=ft, d=d, n_cal=n_cal, n_eval=n_eval,
                spectrum=spectrum_metrics(w, Sfull, mfull, cfg))
     for nm, W in Ws.items():
         if HAVE_FAISS and len(W) < 39 * cfg.k:
@@ -537,13 +554,15 @@ def analyze_position(cal, ev, Ws, cfg, excl):
         raise RuntimeError("没有可用的校准倍数快照")
     mmax = mults[-1]
     scan = {}
-    for mult in mults:
+    for i_m, mult in enumerate(mults):
+        progress(f"校准倍数 {mult}×d  ({i_m + 1}/{len(mults)})")
         n = int(mult * d); a = int(0.75 * n)
         Sfit, _, _ = cal.get(0, a, excl); Sval, _, _ = cal.get(a, n, excl)
-        eps, edge, curve = select_eps(Ws, Sfit, Sval, cfg)
+        eps, edge, curve = select_eps(Ws, Sfit, Sval, cfg, progress=progress)
         Sn, mn, _ = cal.get(0, n, excl)
         wn, Vn = sym_eig(Sn)
         L = LowRank(wn, Vn, eps)
+        progress(f"选中 ε={eps:g}{' (端点)' if edge else ''}  r={L.r}")
         Shn, Sihn, _ = block_mats(Sn, cfg.d_sub, cfg.block_eps)
         ctx = dict(lowrank=L, block=(Shn, Sihn),
                    diag=np.sqrt(np.diag(Sn) + cfg.block_eps * np.diag(Sn).mean()))
@@ -563,7 +582,9 @@ def analyze_position(cal, ev, Ws, cfg, excl):
             ent["mse"][nm] = {p: [] for p in paths}
             if final:
                 ent["small_row_err"][nm] = {p: [] for p in paths}
-            for s in seeds:
+            for i_s, s in enumerate(seeds):
+                if final or i_s == 0 or i_s + 1 == len(seeds):
+                    progress(f"路径 MSE  {nm}  seed {s}  ({i_s + 1}/{len(seeds)})  paths={paths}")
                 for p in paths:
                     Wh = recon(p, W, ctx, s, cfg)
                     ent["mse"][nm][p].append(mse_S(W, Wh, Se))
@@ -583,6 +604,7 @@ def analyze_position(cal, ev, Ws, cfg, excl):
                 extra = [s for s in range(cfg.seeds_ext) if s not in used]
                 if not extra:
                     return
+                progress(f"加种子 {nm}  +{len(extra)} → 共 {len(used) + len(extra)}（上限 seeds_ext={cfg.seeds_ext}）")
                 n_old, n_new = len(used), len(used) + len(extra)
                 contrib_per_w[nm] *= n_old / n_new
                 for s in extra:
@@ -694,6 +716,7 @@ def analyze_position(cal, ev, Ws, cfg, excl):
                               eps_not_at_edge=not f["at_edge"],
                               lowrank_pass=bool(z_ok and r_ok and not f["at_edge"]),
                               n_seeds=n_seeds)
+    progress(f"本位置完成  wall={time.time() - t0:.0f}s  verdict={out['verdict'].get('lowrank_pass')}")
     return out
 
 
@@ -732,28 +755,37 @@ def analyze(args):
     files = sorted(glob.glob(os.path.join(args.stats, "L*_stats.npz")))
     if not files:
         raise SystemExit(f"{args.stats} 下没有 *_stats.npz")
+    t_all = time.time()
+    print(f"analyze 开始  文件={len(files)}  seeds={args.seeds}  seeds_ext={cfg.seeds_ext}  "
+          f"eps_grid={list(cfg.eps_grid)}  first_token={args.first_token}", flush=True)
     allres = {}
-    for fp in files:
+    for i_f, fp in enumerate(files):
         name = os.path.basename(fp)[:-len("_stats.npz")]
+        print(f"--- 文件 {i_f + 1}/{len(files)}  {name}  +{time.time() - t_all:.0f}s ---", flush=True)
         z = np.load(fp)
         Ws = {k: v.astype(np.float64) for k, v in np.load(fp.replace("_stats", "_weights")).items()}
         cal, ev = Moments(z, "cal"), Moments(z, "eval")
         for excl in cfg.first_modes:
-            res = analyze_position(cal, ev, Ws, cfg, excl)
+            res = analyze_position(cal, ev, Ws, cfg, excl, tag=name)
             print_report(name, res)
             allres[f"{name}_{res['first_token']}"] = res
     with open(os.path.join(args.stats, "retest_results.json"), "w", encoding="utf-8") as f:
         json.dump(allres, f, indent=1, default=float)
     write_spike_report(args.stats, args.spike_thr)
     passed = {k: v["verdict"]["lowrank_pass"] for k, v in allres.items()}
-    print("\n汇总 lowrank_pass:", json.dumps(passed, ensure_ascii=False, indent=1))
+    print(f"\n汇总 lowrank_pass ({time.time() - t_all:.0f}s):",
+          json.dumps(passed, ensure_ascii=False, indent=1), flush=True)
     return allres
 
 
 def make_cfg(args):
+    seeds_ext = args.seeds_ext if args.seeds_ext is not None else args.seeds
+    if seeds_ext < args.seeds:
+        raise SystemExit(f"--seeds-ext ({seeds_ext}) 不能小于 --seeds ({args.seeds})")
+    eps_grid = tuple(args.eps_grid) if getattr(args, "eps_grid", None) else EPS_GRID
     return argparse.Namespace(
-        d_sub=args.d_sub, k=args.k, niter=args.niter, block_eps=1e-6, eps_grid=EPS_GRID,
-        seeds=range(args.seeds), seeds_ext=args.seeds_ext, select_seeds=range(args.select_seeds),
+        d_sub=args.d_sub, k=args.k, niter=args.niter, block_eps=1e-6, eps_grid=eps_grid,
+        seeds=range(args.seeds), seeds_ext=seeds_ext, select_seeds=range(args.select_seeds),
         min_seeds=getattr(args, "min_seeds", 5),
         r_ext_band=tuple(getattr(args, "r_ext_band", (1.0, 6.0))),
         weak_tau=1e-3, floor_rel=getattr(args, "floor_rel", 1e-5),
@@ -841,11 +873,15 @@ def main(argv=None):
                        help="rho 只统计 λ > floor_rel·λmax 的弱方向；更低的方向处于 FP32 累加的数值底")
         p.add_argument("--cal-tol-rel", type=float, default=0.01, help="校准倍数判据：相对最大档 MSE 增幅上限")
         p.add_argument("--cal-tol-se", type=float, default=2.0, help="校准倍数判据：配对标准误倍数上限")
-        p.add_argument("--seeds", type=int, default=5); p.add_argument("--seeds-ext", type=int, default=20)
+        p.add_argument("--seeds", type=int, default=5)
+        p.add_argument("--seeds-ext", type=int, default=None,
+                       help="加种子上限；默认跟随 --seeds。正式复测请显式传 20")
         p.add_argument("--min-seeds", type=int, default=5, help="少于此数不判通过也不判不通过")
         p.add_argument("--r-ext-band", type=float, nargs=2, default=[1.0, 6.0], metavar=("LO", "HI"),
                        help="r > r_eff 且 z 落在 [LO, HI) 时把种子加到 --seeds-ext")
         p.add_argument("--select-seeds", type=int, default=2, help="选 ε 时每档用的种子数")
+        p.add_argument("--eps-grid", type=float, nargs="+", default=None,
+                       help="低秩 ε 候选；默认含 10/30/100 的宽网格")
         p.add_argument("--first-token", nargs="+", default=["incl", "excl"], choices=["incl", "excl"])
         p.add_argument("--spike-thr", type=float, default=10)
         p.add_argument("--spike-topk", type=int, default=5)
