@@ -80,8 +80,8 @@ class BlockAccum:
                 bt = blocks.permute(1, 0, 2).float()
                 self.B += bt.transpose(1, 2).double() @ bt.double()
             else:
-                bt = np.asarray(blocks, np.float32).transpose(1, 0, 2)
-                self.B += np.einsum("ntd,nte->nde", bt.astype(np.float64), bt.astype(np.float64))
+                bt = np.asarray(blocks, np.float64).transpose(1, 0, 2)
+                self.B += np.einsum("ntd,nte->nde", bt, bt)
             self.n += j - i
             i = j
 
@@ -276,9 +276,11 @@ class PQJob:
     niter: int
     d_sub: int
     tmp_dir: str
+    save_weight: bool = False  # 仅中位种子落盘；扫描阶段只算 mse，避免 seeds×43GB 峰值
 
 
 def _train_one(job: PQJob) -> dict:
+    """方案 A：量化权重落盘给 ppl 注入。扫描阶段不存 Wh；中位种子再跑一次并存 fp16。"""
     os.environ.setdefault("OMP_NUM_THREADS", "1")
     os.environ.setdefault("MKL_NUM_THREADS", "1")
     t0 = time.time()
@@ -295,21 +297,53 @@ def _train_one(job: PQJob) -> dict:
         raise ValueError(job.path)
     mse = mse_blocks(W, Wh, B_eval)
     elapsed = time.time() - t0
-    # 大矩阵走临时文件，避免进程间 pickle 上百 MB
-    tmp = os.path.join(
-        job.tmp_dir,
-        f"{job.key.replace('.', '_')}_{job.path}_s{job.seed}.npy",
-    )
-    np.save(tmp, Wh.astype(np.float32))
-    return {
+    out = {
         "key": job.key,
         "path": job.path,
         "seed": job.seed,
         "mse": mse,
         "seconds": elapsed,
         "shape": list(W.shape),
-        "npy": tmp,
+        "npy": None,
     }
+    if job.save_weight:
+        tmp = os.path.join(
+            job.tmp_dir,
+            f"{job.key.replace('.', '_')}_{job.path}_s{job.seed}.npy",
+        )
+        # ppl 注入用 fp16；相对 fp32 终盘约减半（两路径合计约 20+ GB 量级）
+        np.save(tmp, Wh.astype(np.float16))
+        out["npy"] = tmp
+    return out
+
+
+def _run_jobs(jobs: list[PQJob], workers: int, t_all: float, label: str) -> list[dict]:
+    results = []
+    if workers <= 1:
+        for i, job in enumerate(jobs):
+            print(
+                f"  [{label} {i+1}/{len(jobs)}] {job.key} {job.path} seed={job.seed}",
+                flush=True,
+            )
+            results.append(_train_one(job))
+            print(
+                f"    mse={results[-1]['mse']:.6g}  {results[-1]['seconds']:.1f}s",
+                flush=True,
+            )
+    else:
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            futs = {ex.submit(_train_one, j): j for j in jobs}
+            done = 0
+            for fut in as_completed(futs):
+                done += 1
+                r = fut.result()
+                results.append(r)
+                print(
+                    f"  [{label} {done}/{len(jobs)}] {r['key']} {r['path']} seed={r['seed']} "
+                    f"mse={r['mse']:.6g}  {r['seconds']:.1f}s  wall=+{time.time()-t_all:.0f}s",
+                    flush=True,
+                )
+    return results
 
 
 def _discover_matrices(stats_dir: str, layers: list[int], k_gate_up: int, k_down: int):
@@ -344,40 +378,29 @@ def train_pq(args):
     os.makedirs(args.out, exist_ok=True)
     tmp_dir = os.path.join(args.out, "_tmp_recon")
     os.makedirs(tmp_dir, exist_ok=True)
-    jobs = [
-        PQJob(
+    def make_job(m, p, s, save_weight=False):
+        return PQJob(
             key=m["key"], path=p, seed=s,
             weight_file=m["weight_file"], weight_name=m["weight_name"],
             block_file=m["block_file"], k=m["k"], niter=args.niter, d_sub=D_SUB,
-            tmp_dir=tmp_dir,
+            tmp_dir=tmp_dir, save_weight=save_weight,
         )
-        for m in metas for p in paths for s in seeds
-    ]
+
+    jobs = [make_job(m, p, s, save_weight=False) for m in metas for p in paths for s in seeds]
+    point_estimate = len(seeds) < 3
     print(
-        f"train-pq 矩阵={len(metas)} 路径={paths} 种子={seeds} 任务={len(jobs)} "
-        f"workers={args.workers}",
+        f"train-pq 矩阵={len(metas)} 路径={paths} 种子={seeds} 扫描任务={len(jobs)} "
+        f"workers={args.workers}"
+        f"{'  【点估计：seeds<3】' if point_estimate else ''}",
+        flush=True,
+    )
+    print(
+        "权重策略=方案A：扫描只记 mse；中位种子再量化一次，fp16 写入 "
+        "raw_weights.npz / block_weights.npz 供 ppl 注入（避免 seeds×全量临时盘）。",
         flush=True,
     )
     t_all = time.time()
-    results = []
-    if args.workers <= 1:
-        for i, job in enumerate(jobs):
-            print(f"  [{i+1}/{len(jobs)}] {job.key} {job.path} seed={job.seed}", flush=True)
-            results.append(_train_one(job))
-            print(f"    mse={results[-1]['mse']:.6g}  {results[-1]['seconds']:.1f}s", flush=True)
-    else:
-        with ProcessPoolExecutor(max_workers=args.workers) as ex:
-            futs = {ex.submit(_train_one, j): j for j in jobs}
-            done = 0
-            for fut in as_completed(futs):
-                done += 1
-                r = fut.result()
-                results.append(r)
-                print(
-                    f"  [{done}/{len(jobs)}] {r['key']} {r['path']} seed={r['seed']} "
-                    f"mse={r['mse']:.6g}  {r['seconds']:.1f}s  wall=+{time.time()-t_all:.0f}s",
-                    flush=True,
-                )
+    results = _run_jobs(jobs, args.workers, t_all, "扫描")
 
     def pick_median(cand: list[dict]) -> dict:
         """按 mse 排序后取中位；偶数个取两个中位里 mse 更小（更优）的那个。"""
@@ -392,23 +415,45 @@ def train_pq(args):
         "mlp.gate_proj": 0.182,
         "mlp.up_proj": 0.123,
     }
+    meta_by_key = {m["key"]: m for m in metas}
+    winners = []
+    for m in metas:
+        for p in paths:
+            cand = [r for r in results if r["key"] == m["key"] and r["path"] == p]
+            winners.append(pick_median(cand))
+
+    print(f"落盘中位权重：重跑 {len(winners)} 个中位种子（方案 A）", flush=True)
+    win_jobs = [
+        make_job(meta_by_key[w["key"]], w["path"], w["seed"], save_weight=True)
+        for w in winners
+    ]
+    win_results = _run_jobs(win_jobs, args.workers, t_all, "落盘")
+    win_map = {(r["key"], r["path"], r["seed"]): r for r in win_results}
+
     manifest = {
         "seeds": seeds, "niter": args.niter, "d_sub": D_SUB, "block_eps": BLOCK_EPS,
         "k": args.k, "k_down": args.k_down, "layers": layers, "matrices": {},
         "wall_seconds": None,
+        "point_estimate": point_estimate,
+        "weight_strategy": "A_median_seed_fp16_npz",
         "seed_rule": (
             "每个矩阵×路径按 eval 块对角 MSE 排序取中位重建写入 npz；"
             "偶数种子取两个中位候选中 MSE 更小者。ppl 必须用该 npz，禁止临时换种子。"
         ),
-        "note": "跳过选ε；块白化ε=1e-6。全量前见 contract/window_23h.md §3。",
+        "note": "跳过选ε；块白化ε=1e-6。全量前见 contract/window_23h.md §3。"
+                + (" 报告须标明点估计（seeds<3）。" if point_estimate else ""),
     }
+    if point_estimate:
+        print("【点估计】seeds<3：本批结果在报告中须标明「点估计」。", flush=True)
+
     for path in paths:
         store = {}
         for m in metas:
             key = m["key"]
             cand = [r for r in results if r["key"] == key and r["path"] == path]
             best = pick_median(cand)
-            store[key] = np.load(best["npy"])
+            wr = win_map[(best["key"], best["path"], best["seed"])]
+            store[key] = np.load(wr["npy"])
             manifest["matrices"].setdefault(key, {})[path] = {
                 "seed": best["seed"],
                 "mse": best["mse"],
@@ -460,39 +505,49 @@ def train_pq(args):
             flush=True,
         )
 
-    # 试跑估算（默认同时给出 ×1.2 余量）
-    per = [r["seconds"] for r in results]
+    # 试跑估算：扫描（seeds 倍）+ 中位落盘（×1）；排期用 ×1.2
+    per = [r["seconds"] for r in results] + [r["seconds"] for r in win_results]
+    scan_med = float(np.median([r["seconds"] for r in results])) if results else None
     manifest["wall_seconds"] = time.time() - t_all
     manifest["sum_task_seconds"] = float(sum(per))
-    manifest["median_task_seconds"] = float(np.median(per)) if per else None
-    if per:
-        n_full_mat = 32 * 3  # gate/up/down
-        n_full_jobs = n_full_mat * len(paths) * len(seeds)
-        est = manifest["median_task_seconds"] * n_full_jobs / max(args.workers, 1)
+    manifest["median_task_seconds"] = scan_med
+    if scan_med is not None:
+        n_full_mat = 32 * 3
+        # 扫描 jobs + 每个矩阵×路径再落盘 1 次
+        n_full_jobs = n_full_mat * len(paths) * (len(seeds) + 1)
+        est = scan_med * n_full_jobs / max(args.workers, 1)
         est12 = est * 1.2
         manifest["estimate_32layer_wall_hours"] = est / 3600.0
         manifest["estimate_32layer_wall_hours_x1_2"] = est12 / 3600.0
         manifest["extrapolation_note"] = (
-            "线性外推按任务中位×(32×3×路径×种子)/workers；"
-            "排期请用 ×1.2 或先对层1/31 做单种子抽测（window_23h §3.3）"
+            "外推含扫描 seeds 次 + 中位种子再量化 1 次；排期用 ×1.2（window_23h §3.3）"
         )
         print(
-            f"试跑/本批：任务中位 {manifest['median_task_seconds']:.1f}s，"
-            f"墙钟 {manifest['wall_seconds']:.0f}s；"
-            f"外推 32 层×3×{len(paths)}×{len(seeds)} / {args.workers} worker ≈ "
+            f"试跑/本批：扫描任务中位 {scan_med:.1f}s，墙钟 {manifest['wall_seconds']:.0f}s；"
+            f"外推 32 层×3×{len(paths)}×(seeds+落盘) / {args.workers} worker ≈ "
             f"{est/3600:.1f} h（×1.2 余量 ≈ {est12/3600:.1f} h）",
+            flush=True,
+        )
+        # 终盘粗估：96 矩阵 × 2 路径 × ~224MB fp16 ≈ 21GB 量级（未计压缩）
+        bytes_one = sum(int(np.prod(m["shape"])) * 2 for m in (
+            {"shape": r["shape"]} for r in win_results if r["path"] == "raw"
+        ))
+        manifest["approx_fp16_raw_bytes"] = bytes_one
+        print(
+            f"本批 raw 路径 fp16 权重约 {bytes_one/1e9:.2f} GB；"
+            f"全 32 层两路径合计大约 ×{32 / max(len(set(layers)), 1):.0f}×2 量级，预留磁盘。",
             flush=True,
         )
         if not direction["ok"]:
             print("（方向未过：上述外推仅供参考，不得据此开全量）", flush=True)
     with open(os.path.join(args.out, "b2_manifest.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=1, default=float)
-    # 清临时重建
-    for r in results:
-        try:
-            os.remove(r["npy"])
-        except OSError:
-            pass
+    for r in win_results:
+        if r.get("npy"):
+            try:
+                os.remove(r["npy"])
+            except OSError:
+                pass
     try:
         os.rmdir(tmp_dir)
     except OSError:
