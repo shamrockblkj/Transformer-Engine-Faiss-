@@ -57,19 +57,24 @@ print("layers:", len(meta.get("layers", [])), "positions:", meta.get("positions"
 free=shutil.disk_usage("$OUT").free
 print(f"可用磁盘 ≈ {free/1e9:.1f} GB（试跑输出很小；全量前再估 ~20GB 级权重）")
 PY
+
+# 可移植墙钟：不依赖 /usr/bin/time（部分镜像无 GNU time）
 LOG="$OUT/train-pq.L${LAYER}.log"
+TIMEF="$OUT/train-pq.L${LAYER}.time"
 echo "=== train-pq 层 $LAYER（复用 b1，不重采）==="
+t0="$(python3 -c 'import time; print(time.perf_counter())')"
 set +e
-/usr/bin/time -f 'elapsed %e' -o "$OUT/train-pq.L${LAYER}.time" \
-  python3 "$ROOT/scripts/llama3_stage_b.py" train-pq \
-    --stats "$B1" \
-    --layers "$LAYER" \
-    --seeds "$SEEDS" \
-    --workers "$WORKERS" \
-    --out "$OUT" \
-    2>&1 | tee "$LOG"
+python3 "$ROOT/scripts/llama3_stage_b.py" train-pq \
+  --stats "$B1" \
+  --layers "$LAYER" \
+  --seeds "$SEEDS" \
+  --workers "$WORKERS" \
+  --out "$OUT" \
+  2>&1 | tee "$LOG"
 rc=${PIPESTATUS[0]}
 set -e
+t1="$(python3 -c 'import time; print(time.perf_counter())')"
+python3 -c "print(f'elapsed {$t1 - $t0:.3f}')" | tee "$TIMEF"
 echo "train-pq exit=$rc"
 if [[ "$rc" -ne 0 ]]; then
   echo "试跑失败，见 $LOG" >&2

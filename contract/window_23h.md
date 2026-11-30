@@ -139,7 +139,10 @@ python3 scripts/llama3_stage_b.py collect-block \
 # —— 确认 A4 已结束 —— 
 
 # B2 试跑（层 15）——全量前必做；先看 pilot_direction_check
-/usr/bin/time -f 'elapsed %e' python3 scripts/llama3_stage_b.py train-pq \
+# 推荐一键脚本（自带可移植墙钟，不依赖 /usr/bin/time）：
+#   bash scripts/run_b2_pilot.sh
+# 或手工：
+python3 scripts/llama3_stage_b.py train-pq \
     --stats b1/ --layers 15 --seeds 3 --workers 8 --out b2_pilot/
 
 # 可选：层间耗时抽测（1 种子）

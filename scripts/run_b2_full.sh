@@ -51,17 +51,29 @@ fi
 
 mkdir -p "$OUT"
 LOG="$OUT/train-pq.full.log"
+TIMEF="$OUT/train-pq.full.time"
 echo "=== train-pq 全量 0-31  seeds=$SEEDS workers=$WORKERS ==="
 echo "开始前请确认：磁盘够写两路径 fp16 权重（约 20GB 级）、A4 已结束、试跑方向 GO。"
 
-/usr/bin/time -f 'elapsed %e' -o "$OUT/train-pq.full.time" \
-  python3 "$ROOT/scripts/llama3_stage_b.py" train-pq \
-    --stats "$B1" \
-    --layers 0-31 \
-    --seeds "$SEEDS" \
-    --workers "$WORKERS" \
-    --out "$OUT" \
-    2>&1 | tee "$LOG"
+# 可移植墙钟：不依赖 /usr/bin/time（部分镜像无 GNU time）
+t0="$(python3 -c 'import time; print(time.perf_counter())')"
+set +e
+python3 "$ROOT/scripts/llama3_stage_b.py" train-pq \
+  --stats "$B1" \
+  --layers 0-31 \
+  --seeds "$SEEDS" \
+  --workers "$WORKERS" \
+  --out "$OUT" \
+  2>&1 | tee "$LOG"
+rc=${PIPESTATUS[0]}
+set -e
+t1="$(python3 -c 'import time; print(time.perf_counter())')"
+python3 -c "print(f'elapsed {$t1 - $t0:.3f}')" | tee "$TIMEF"
+echo "train-pq exit=$rc"
+if [[ "$rc" -ne 0 ]]; then
+  echo "全量失败，见 $LOG" >&2
+  exit "$rc"
+fi
 
 # 全量也跑一次方向汇总（全层）；硬门仍以层15试跑为准，这里仅归档
 if [[ -f "$OUT/b2_manifest.json" ]]; then
