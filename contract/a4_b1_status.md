@@ -31,9 +31,8 @@
 - 每个 hook：`target = mult × module.in_features` → `down_in` 为 **mult×14336**，`mlp_in` 为 mult×4096。  
 - 语料预检门槛 = `max(各位置目标)`；层数只加 hook，不倍增 token。
 
-## 尚未开始
+## B2 层 15 试跑：GO（2026-11-30）
 
-- `train-pq` / B3 / C：未开。
-- 层 15 试跑将 **`--stats` 指向主机已有 `b1/`**（fp16 权重 + blockstats），不重采；A4 已结束，可直接开试跑（仍勿与其它重 CPU 任务抢核）。
-- 主机 npz（约 10.5 GiB）未进 git；计费窗口临近时优先外拷，避免回收后被迫重做 B1。
-- 层 15 方向检查：down 无摸底参照；降幅弱时区分「口径差」与「效果弱」，勿一律写成口径问题（见 `window_23h.md` §3.1）。
+- 成功试跑（SHA `6864524`，复用 `b1/`，不重采）：硬门 PASS，结论 **GO**；×1.2 外推 ≈ **10.61 h**。文本结果见 [results/official-4090-24g-b2-pilot-20261130/README.md](../results/official-4090-24g-b2-pilot-20261130/README.md)。
+- **尚未开始**：`run_b2_full.sh` / B3 / C（全量需显式 `--confirm-go`）。
+- 主机 npz（b1 ≈10.5 GiB；试跑 raw/block 权重各约 336 MiB）未进 git；计费窗口临近时优先外拷。
