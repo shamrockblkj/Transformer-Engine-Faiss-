@@ -2,6 +2,8 @@
 
 摸底（`results/official-4090-24g-smoke-20261128/`，提交 `fcbbea5`）只证明流程通。`lowrank_pass=false` 只对 ε=3 封顶版成立，不能读成低秩路线不成立。本页写死阶段 A，供阶段 B 开跑与分流使用。
 
+**23 小时机时**：并行表、B2 压缩、C 降级、D 延后见 [window_23h.md](window_23h.md)。入口脚本 `scripts/llama3_stage_b.py`。
+
 ## A1 评测口径
 
 | 项 | 冻结值 |
