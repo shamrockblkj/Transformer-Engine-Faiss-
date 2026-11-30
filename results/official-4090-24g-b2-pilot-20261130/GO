@@ -1,0 +1,7 @@
+{
+ "verdict": "GO",
+ "direction_ok": true,
+ "budget_ok": true,
+ "estimate_32layer_wall_hours_x1_2": 10.611011474609374,
+ "notes": []
+}
