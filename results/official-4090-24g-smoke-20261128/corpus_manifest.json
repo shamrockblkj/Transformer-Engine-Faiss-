@@ -1,0 +1,27 @@
+{
+  "tokenizer": "/root/sj-tmp/models/Meta-Llama-3-8B",
+  "seq_len": 1024,
+  "min_len": 64,
+  "hf_endpoint": "https://hf-mirror.com",
+  "cal": {
+    "file": "cal.jsonl",
+    "dataset": "allenai/c4 en official train shard en/c4-train.00000-of-01024.json.gz",
+    "split": "train",
+    "doc_count": 10,
+    "rough_raw_token_count": 19059,
+    "full_sequences_seq_len_1024": 15,
+    "kept_tokens_with_bos_after_drop_short": 19084,
+    "notes": "split by document; leftover chunks shorter than min_len=64 dropped; no random token cuts; no half-sequence fill"
+  },
+  "eval": {
+    "file": "eval.jsonl",
+    "dataset": "wikitext / wikitext-2-raw-v1",
+    "split": "train",
+    "doc_count": 10,
+    "rough_raw_token_count": 30945,
+    "full_sequences_seq_len_1024": 25,
+    "kept_tokens_with_bos_after_drop_short": 30980,
+    "notes": "split by document; leftover chunks shorter than min_len=64 dropped; no random token cuts; no half-sequence fill"
+  },
+  "overlap_exact_docs": 0
+}

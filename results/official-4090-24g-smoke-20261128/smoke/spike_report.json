@@ -1,0 +1,28 @@
+{
+ "thr": 10,
+ "note": "这里没有分词器，text 先留空。collect 会写成解码后的文本。",
+ "positions": {
+  "L15_mlp_in": {
+   "cal": {
+    "n_over": 6,
+    "pos0": 6,
+    "pos0_share": 1.0,
+    "case": "A",
+    "seqs_with_later_spike": 0,
+    "peak_median_pos0": 39.56248474121094,
+    "peak_median_rest": null,
+    "ranking": []
+   },
+   "eval": {
+    "n_over": 4,
+    "pos0": 4,
+    "pos0_share": 1.0,
+    "case": "A",
+    "seqs_with_later_spike": 0,
+    "peak_median_pos0": 39.56248474121094,
+    "peak_median_rest": null,
+    "ranking": []
+   }
+  }
+ }
+}
