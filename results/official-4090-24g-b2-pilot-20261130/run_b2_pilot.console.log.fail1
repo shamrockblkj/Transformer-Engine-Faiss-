@@ -1,0 +1,15 @@
+nohup: ignoring input
+START Mon Nov 30 14:49:36 HKT 2026
+6864524a075194e34900f215b466fec8e1e21670
+=== B2 试跑前置检查 ===
+REPO=/root/sj-tmp/Transformer-Engine-Faiss-
+B1=/root/sj-tmp/smoke-run/b1  OUT=/root/sj-tmp/smoke-run/b2_pilot  layer=15 seeds=3 workers=8
+b1_meta: {'mult': 4, 'seq_len': 1024, 'first_token': 'excl', 'targets_excl': {'mlp_in': 16384, 'down_in': 57344}, 'weight_dtype': 'float16'}
+layers: 32 positions: ['mlp_in', 'down_in']
+可用磁盘 ≈ 13.6 GB（试跑输出很小；全量前再估 ~20GB 级权重）
+=== train-pq 层 15（复用 b1，不重采）===
+scripts/run_b2_pilot.sh: line 63: /usr/bin/time: No such file or directory
+train-pq exit=127
+试跑失败，见 /root/sj-tmp/smoke-run/b2_pilot/train-pq.L15.log
+PILOT_EXIT=127
+END Mon Nov 30 14:49:36 HKT 2026

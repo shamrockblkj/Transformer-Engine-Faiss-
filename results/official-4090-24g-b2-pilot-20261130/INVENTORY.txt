@@ -1,0 +1,24 @@
+Mon Nov 30 16:37:42 HKT 2026
+fb530550326ad6dddd2cd8b341468bf6c55388f0
+fb53055 修复试跑脚本对 /usr/bin/time 的硬依赖
+6864524 补写 C4 校准与 WikiText-2 test 跨库不互查（刻意不做）
+9f0518d 写清试跑硬门三矩阵均须过，并标明 B3 注入全量中位种子 npz
+stash@{0}: On cursor/te-faiss-week1-scripts-1516: local VERSION_LOCK.md before 0fd21f5 checkout
+NOTE: pilot ran at 6864524a075194e34900f215b466fec8e1e21670; checkout was fast-forwarded to fb530550326ad6dddd2cd8b341468bf6c55388f0 afterward
+total 693432
+-rw-r--r-- 1 root root       134 2026-11-30 15:20:08.570788545 +0800 GO
+-rw-r--r-- 1 root root      4071 2026-11-30 15:20:08.422787216 +0800 b2_manifest.json
+-rw-r--r-- 1 root root 352322352 2026-11-30 15:20:08.414787145 +0800 block_weights.npz
+-rw-r--r-- 1 root root 352322352 2026-11-30 15:20:07.882782368 +0800 raw_weights.npz
+-rw-r--r-- 1 root root   2699582 2026-11-30 15:20:08.574788581 +0800 run_b2_pilot.console.log
+-rw-r--r-- 1 root root       793 2026-11-30 14:49:36.654484131 +0800 run_b2_pilot.console.log.fail1
+-rw-r--r-- 1 root root   2698215 2026-11-30 15:20:08.494787862 +0800 train-pq.L15.log
+-rw-r--r-- 1 root root        75 2026-11-30 14:49:36.654484131 +0800 train-pq.L15.log.fail1
+-rw-r--r-- 1 root root        16 2026-11-30 15:20:08.530788186 +0800 train-pq.L15.time
+7098ba1f202ad020951b7129f14f341152548543abd9c43cbc8e42c39c1bf0ab  /root/sj-tmp/smoke-run/b2_pilot/block_weights.npz
+f27e14a5c533595778b52b87b53d36d85297a83cc7be783ad3cdc2418b5723d5  /root/sj-tmp/smoke-run/b2_pilot/raw_weights.npz
+Filesystem         Size  Used Avail Use% Mounted on
+/dev/mapper/vg-lv   50G   38G   13G  76% /root/sj-tmp
+name, memory.total [MiB], memory.used [MiB], utilization.gpu [%]
+NVIDIA GeForce RTX 4090, 24564 MiB, 0 MiB, 0 %
+ii  time           1.9-0.2build1 amd64        GNU time program for measuring CPU resource usage

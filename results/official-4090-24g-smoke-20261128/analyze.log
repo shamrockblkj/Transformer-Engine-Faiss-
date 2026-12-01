@@ -1,0 +1,35 @@
+nohup: ignoring input
+START 2026-11-28 10:38:22 CST
+
+=== L15_mlp_in  首 token incl  d=4096  n_cal=4096  n_eval=4096
+谱: top1 0.142  top8 0.268  top64 0.472  参与率 40.5  通道 max/med 119.7  >100x 1
+块条件数 min/med/max 1.14/1.77/137  减均值 med/max 1.57/26.7  截断 0
+低秩: ε=3 (端点!)  r=235  cond=174  尾部能量 0.3262
+rho: 中位 7.903  最大 201.582  加权 20.181  (弱方向 2539，低于数值底 591)
+  mlp.gate_proj: raw 0.009694±7.4e-05  block 0.00793±2.6e-05  diag 0.007907±5.8e-05  lowrank 0.01044±6.7e-05
+    配对(块−低秩) -0.002514±1.4e-05SE  z=-182.7  胜 0/20 (已加种子)
+    r 扫描: r=117 0.01052(z=-7.5)  r=235 0.01044(z=0.0)  r=470 0.01039(z=6.9)  r=940 0.01037(z=13.6)
+  mlp.up_proj: raw 0.004809±2.3e-07  block 0.004218±6.3e-06  diag 0.004182±1.4e-05  lowrank 0.005139±1.9e-05
+    配对(块−低秩) -0.0009209±4.2e-06SE  z=-221.9  胜 0/20 (已加种子)
+    r 扫描: r=117 0.005158(z=-9.0)  r=235 0.005139(z=0.0)  r=470 0.005112(z=13.1)  r=940 0.005096(z=21.8)
+最小校准倍数 {'block': '1 (仅一档，不判收敛)', 'lowrank': '1 (仅一档，不判收敛)'}  失败档 {}  r 序列 1:235 (仅一档，不归类)   判定 {'lowrank_beats_block': False, 'r_no_increase': False, 'eps_not_at_edge': False, 'lowrank_pass': False, 'n_seeds': {'mlp.gate_proj': 20, 'mlp.up_proj': 20}}
+
+=== L15_mlp_in  首 token excl  d=4096  n_cal=4090  n_eval=4092
+谱: top1 0.142  top8 0.268  top64 0.473  参与率 40.5  通道 max/med 119.7  >100x 1
+块条件数 min/med/max 1.14/1.77/137  减均值 med/max 1.57/26.7  截断 0
+低秩: ε=3 (端点!)  r=236  cond=174  尾部能量 0.3251
+rho: 中位 8.025  最大 229.693  加权 20.353  (弱方向 2540，低于数值底 591)
+  mlp.gate_proj: raw 0.0097±7.4e-05  block 0.007936±2.6e-05  diag 0.007914±5.8e-05  lowrank 0.01045±6.2e-05
+    配对(块−低秩) -0.00251±1.2e-05SE  z=-202.5  胜 0/20 (已加种子)
+    r 扫描: r=118 0.01053(z=-8.3)  r=236 0.01045(z=0.0)  r=472 0.01041(z=5.2)  r=944 0.01038(z=10.4)
+  mlp.up_proj: raw 0.004812±1.9e-07  block 0.004221±6.3e-06  diag 0.004185±1.4e-05  lowrank 0.005139±1.9e-05
+    配对(块−低秩) -0.0009178±3.9e-06SE  z=-234.3  胜 0/20 (已加种子)
+    r 扫描: r=118 0.005162(z=-7.6)  r=236 0.005139(z=0.0)  r=472 0.005116(z=12.7)  r=944 0.0051(z=14.7)
+最小校准倍数 {'block': '1 (仅一档，不判收敛)', 'lowrank': '1 (仅一档，不判收敛)'}  失败档 {}  r 序列 1:236 (仅一档，不归类)   判定 {'lowrank_beats_block': False, 'r_no_increase': False, 'eps_not_at_edge': False, 'lowrank_pass': False, 'n_seeds': {'mlp.gate_proj': 20, 'mlp.up_proj': 20}}
+
+汇总 lowrank_pass: {
+ "L15_mlp_in_incl": false,
+ "L15_mlp_in_excl": false
+}
+ANALYZE_EXIT=0
+END 2026-11-28 14:35:22 CST

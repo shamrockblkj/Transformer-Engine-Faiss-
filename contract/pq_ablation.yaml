@@ -1,0 +1,376 @@
+# PQ 消融契约。只约束 128×64 自检和此后的复测口径。
+# 0.4642 是样本内、n=32、单种子自制 k-means 的结果，不是 Faiss 全尺寸，不能判定 S3。
+# 评估集就是校准集。独立评估集的数字出来后再替换。
+
+status: 复测尚未执行。0.4642 已标成样本内、n=32。
+
+primary_metric:
+  name: 输出 MSE
+  space: 反白化并乘回行尺度之后的原始空间
+  query: 激活保持原样，不做白化
+  priority: 优先指标
+
+cost_metric:
+  name: 小行相对误差
+  definition: 按行 L2 范数取最小的 n/4 行，平均 ||w-ŵ||/||w||
+  rule: 不能单独否决白化
+  ceiling:
+    rule: 小行相对误差的升幅超过 X% 时，必须单独评审。这条不能省。
+    X_percent: null
+    X_status: 等真实激活的多种子结果出来再定
+    seen:
+      axis_aligned_vs_raw: 坐标独立的合成数据上，相对原样 +3.2%（0.1979 → 0.2043）
+      positive_control_vs_diag: 阳性对照里，相对对角白化 +62%（0.2019 → 0.3267）。同时输出 MSE 从 1.0450 降到 0.5175，约一半。代价比坐标独立那次大一个量级。
+
+tradeoff:
+  note: 白化改善整体输出，代价是小范数行变差
+  why:
+    identity: 在块对角近似下，白化空间的 Frobenius 误差等于输出误差的块内部分；跨块协方差项不受控制。
+    full_matrix_only: "‖ΔW'‖_F^2 = E‖ΔW·x‖^2 要 Σ 是完整矩阵。现在是 16 个 4×4 的块对角 Σ，这个等式不成立。"
+    decomposition: "E‖ΔW·x‖^2 = Σ_b tr(ΔW_b Σ_bb ΔW_bᵀ) + 跨块交叉项。白化空间里的 k-means 只压前一项。"
+    scale: 输出 MSE 按行数和样本数取平均，和上面的量相差 1/n_rows，只是成正比。
+    implication: 1.2783 降到 0.4642 符合这个机制，但不能说它证明了完整矩阵上的恒等式。
+    cost: 质心集中到激活能量大的方向。小行在弱方向上的分量分不到质心，所以小行相对误差上升。
+    priority: 输出 MSE 优先。小行相对误差只作为代价报告，不能单独否决白化。
+  single_seed_128x64:
+    design: 样本内、n=32。估计 Σ 和计算输出 MSE 用的是同一 32 条激活。
+    raw:        {small_row_relative: 0.1979, output_mse: 1.2783}
+    row_rms:    {small_row_relative: 0.1933, output_mse: 1.2672}
+    whiten:     {small_row_relative: 0.2043, output_mse: 0.4642}
+    both:       {small_row_relative: 0.2260, output_mse: 0.4602}
+    diag_whiten: {small_row_relative: 0.2043, output_mse: 0.4630}
+    error_split:
+      raw:    {within_mse: 1.3002, within_share: 1.017, cross_mse: -0.0219, cross_share: -0.017}
+      whiten: {within_mse: 0.4743, within_share: 1.022, cross_mse: -0.0101, cross_share: -0.022}
+      diag_whiten: {within_mse: 0.4737, within_share: 1.023, cross_mse: -0.0108, cross_share: -0.023}
+    diag_reading: 0.4630 和 0.4642 几乎相同，小行相对误差都是 0.2043，交叉项都约 -2.2%。坐标独立时每个 4×4 的 Σ 基本是对角阵，非对角只是 32 条样本的估计噪声，所以 Σ^{1/2} 和逐通道 √E[x²] 几乎相同。这只说明两条路径算法一致，说明不了块内结构有没有用。
+    cross_reading: 交叉项只是辅助指标，可能为负，不能当损失。它小只说明各块残差没有叠加，不能说明块对角近似没有损失。块白化按 Σ_bb 分配质心，全局最优要用条件度量 Σ_bb − Σ_bc Σ_cc⁻¹ Σ_cb。这部分损失不在交叉项里。
+
+whitening:
+  layout: 权重按行存放。量化前对每个 4 维子向量做 W' = W Σ^{1/2}
+  inverse: 质心反白化是 W' Σ^{-1/2}，再乘回行尺度
+  roundtrip_without_quantization:
+    required_abs: 1.0e-12
+    measured_abs: 8.349e-14
+    passed: true
+  forward_check:
+    statement: "||Σ^{1/2} v||^2 与 v^T Σ v 一致，前向不是 Σ^{-1/2}"
+    max_relative: 5.442e-15
+    passed: true
+  python_roundtrip_v2:
+    script: scripts/whiten_roundtrip_check_v2.py
+    calls: pq_layer 的 prepare_work 与 restore_work，不是检查脚本自己的参考实现
+    data: 与 128×64 自检同一块 W 和同一 32 条 X
+    pass_bar: weight_rel < 1.0e-10 且 eye_err < 1.0e-7
+    whiten_only:
+      weight_rel: 1.011e-15
+      out_rel: 8.192e-16
+      passed: true
+    row_rms_and_whiten:
+      weight_rel: 1.009e-15
+      out_rel: 8.411e-16
+      passed: true
+    cond_max: 6.458e+04
+    cond_median: 4.187e+04
+    warnings: [样本数 32 < 10×4, 条件数大于 1e3]
+    conclusion: 0.4642 就是原始空间的输出误差。prepare_work 和 restore_work 的往返都通过了。
+  python_roundtrip_v1:
+    script: scripts/whiten_roundtrip_check.py
+    data: 与 128×64 自检同一块 W 和同一 32 条 X
+    order: 行 RMS，再 W' = W Σ^{1/2}，不量化，乘 Σ^{-1/2}，乘回行尺度
+    pass_bar: weight_rel_ok < 1.0e-10
+    weight_rel_ok: 1.049e-15
+    weight_rel_wrong: 3.053e+01
+    out_mse_ok: 5.204e-27
+    out_mse_wrong: 9.843e+07
+    passed: true
+    raw_sigma_max_block_cond: 6.564e+04
+    note: 不量化时行尺度会消掉，行 RMS 开或关的往返数字相同。最差 4×4 块条件数约 6.6e4，ε 和估计质量仍会在量化后放大弱方向误差。
+
+sigma:
+  shape: 每个子空间一个 4×4 块
+  full_matrix: false
+  subspaces_in_128x64: 16
+  centering: 不减均值，使用 E[xx^T]
+  eigen_floor: 1.0e-8
+  eigen_floor_meaning: 开方前把小于该值的特征值抬到该值。抬高后往返仍用同一对尺度。
+  this_run:
+    activation_rows: 32
+    eigenvalues: 64
+    min_raw_eigenvalue: 9.417e-4
+    clamped: 0
+    epsilon_moved_the_0_4642: false
+  leakage: 估计 Σ 的 32 条激活就是计算输出 MSE 的那 32 条。结果偏乐观。
+
+condition_numbers:
+  accepted_next_issue: 往返已经通过。接下来记条件数，不改 0.4642 的口径。
+  source: 坐标独立的合成自检，不是 Llama 3 8B 的激活。不能拿来当作模型激活的病态程度。
+  systematic: 这批合成数据的 16 块全部病态，不是个别块。原始 λmax/λmin 最大 6.564e4，中位 4.231e4，最小 2.165e4。另一批各向同性随机激活的中位数大约只有 63，那也是合成的。
+  centering_diagnostic:
+    changes_the_metric: false
+    reason: 对输出误差，不减均值的二阶矩是正确的量。减均值协方差只用来对照条件数。
+    this_matrix:
+      uncentered_median: 4.231e4
+      centered_median: 4.162e4
+      centered_max: 6.626e4
+      centered_min: 2.191e4
+      finding: 减均值没有把条件数降下来。能量在某一个坐标的方差里，是生成方式造成的：该坐标乘了 8，其余乘了 0.05。这不是 Llama 3 8B 的特征。真实激活仍要留减均值诊断，因为公共均值或离群方向可能只出现在那里。
+  relative_eps:
+    definition: ε = 1.0e-6 * tr(Σ) / 4
+    upper_bound: ε ≤ 1e-6·λmax。条件数 6.564e4 时，ε/λmin 的上界约 6.5%。
+    measured_max: 1.641e-2
+    measured_median: 1.058e-2
+    tied_to_condition: 仍是这批合成自检。ε/λmin ≈ 1e-6 × 条件数 / 4。最大条件数 6.564e4 约为 1.64%，中位 4.231e4 约为 1.06%，与实测一致。ε/λmin 由条件数决定，不必再单独找原因。
+    truncated_blocks: 0
+    reading: 没有触发截断。比例由条件数决定，每块仍记 ε/λmin，不记成是或否。
+  absolute_floor:
+    value: 1.0e-8
+    role: 产生 0.4642 的代码用这个绝对下限。它和相对 ε 分开记。
+    truncated_blocks: 0
+
+retest:
+  status: 尚未执行
+  paths:
+    - 原样
+    - 行 RMS
+    - 子空间白化
+    - 两者都用
+    - 对角白化
+    - full_whiten
+    - OPQMatrix
+    - PCAMatrix(eigen_power=-0.5)
+  path_count: 8
+  diag_whiten: 只用 Σ 的对角元做逐通道缩放，不做 4×4 旋转。接近块白化就说明旋转没起作用；明显更差就说明块内协方差有贡献。
+  full_whiten: 用完整 Σ^{1/2} 变换权重，再对变换后的向量做子空间 PQ。和块白化的输出 MSE 之差才是块对角近似的损失。交叉项只是辅助指标，可能为负，不能当损失。实现按低秩白化：白化高于 ε 的 r 个主方向，其余方向保持各向同性。r 取高于 ε 的特征值个数，不另外调，也不往上加。每层记录这个 r。不用稠密的 d×d。x·Ŵᵀ = x·Σ^{-1/2}·Wq′ᵀ，乘在解码后的权重上和乘在激活上是同一个变换。离线解码只付一次。在线解码或 PQ 码查表时每个 token 付一次，这时用低秩形式，代价 O(d·r)；块白化是 d·4。稠密完整白化在 d=4096 时是每个 token 一次 4096×4096。契约必须写明是离线还是在线。块白化对 ε 不敏感，固定默认 1e-6，不逐层选。完整白化的 ε 必须选。全尺寸校准按 n ≥ 数倍 d 来定，不能只写不少于 max(256, 维度)；具体倍数等真实谱出来再定。n=32 的 64×64 Σ 秩最多 32，求逆主要由 ε 决定，128×64 自检不拿那次的 MSE 当这条的结果。
+  kmeans_seeds_per_path: 5
+  report: 每条路径报均值和标准差
+  sigma_source: 独立校准集，几百到几千条，估计后固定
+  mse_source: 另一批激活
+  record_per_block:
+    - lambda_max
+    - lambda_min
+    - condition
+    - eps
+    - eps_over_lambda_min
+    - truncated
+    - condition_centered
+  record_counts: [calibration_tokens, eval_tokens]
+  condition_centered_role: 只诊断，不改白化，不改输出 MSE 的口径
+  error_split: 每条路径另记块内部分和跨块交叉项占实际输出误差的比例。交叉项可以为负。
+  shared_sigma: 需要 Σ 的路径共用同一份校准估计
+  this_128x64_counts: {calibration_tokens: 32, eval_tokens: 32, eval_is_subset_of_calibration: true, label: 样本内、n=32}
+  positive_control:
+    purpose: 独立评估集出来之前，先确认脚本能分出块白化和对角白化。若这种数据上两者仍接近，问题在脚本或 pq_layer，不在数据。
+    data: 合成。每个 4 维块先给潜变量标准差 8、0.05、0.05、0.05，再左乘该块自己的随机正交阵。块与块之间仍然独立。样本内，n=32。同一套权重。
+    whiten: {small_row_relative: 0.3267, output_mse: 0.5175, within_share: 0.967, cross_share: 0.033}
+    diag_whiten: {small_row_relative: 0.2019, output_mse: 1.0450, within_share: 0.995, cross_share: 0.005}
+    cost: 小行相对误差从对角白化的 0.2019 升到块白化的 0.3267，约 +62%。输出 MSE 约降一半。
+    reading: 子空间白化的输出 MSE 是对角白化的大约一半，脚本能分出块内结构。交叉项 3.3% 和 0.5% 只说明没有跨块结构时交叉项很小；这点差别多半是 32 条样本的噪声被更大的 ΔW 放大，不是跨块协方差。块白化是否接近对角白化，要等真实激活。
+  reverse_control:
+    purpose: 只留一个大潜变量，看交叉项会不会变大。它变大了，但三步检查里的残差相关仍然在独立底上。不能用这个占比决定 d_sub。
+    data: 合成。64 维里只留一个标准差为 8 的潜变量，其余为 0.05，再左乘一个全局正交阵。十六个同样大的潜变量混开后，量化残差的交叉项会抵消；各向同性噪声再旋转，Σ 仍接近单位阵。样本内，n=32。同一套权重。
+    sigma_off_block_energy: 0.904
+    unquantized_cross_share: -30.761
+    whiten: {small_row_relative: 0.2031, output_mse: 0.0191, within_share: 1.353, cross_share: -0.353}
+    reading: 一个大潜变量时，种子 7 的交叉项占 -35.3%。同一批 X 上另四个 k-means 种子是 -11.1%、-43.4%、-14.7%、-5.6%，负号 5/5。符号稳定，幅度不稳定。各块误差沿大方向系统性反相关，总误差小于块内部分，块对角近似在这个特例里占了便宜。交叉项的绝对值不能直接当损失。
+  three_step:
+    script: scripts/cross_block_diag.py
+    definition: ① ||Σ 的非对角块|| / ||Σ||，要和坐标独立那组的 0.578 比，不能和 0 比；② 块白化后 Σ 的非对角块最大绝对值；③旧是残差各列相关矩阵的非对角块绝对值平均，只在 Σ 接近各向同性时有意义。③改成把各块残差投到 Σ 的最大特征向量 u 上，a_{i,b}=u_bᵀδ_{i,b}。Pearson 是这些投影按块标准化后的平均相关。二次型是 Σ_i[(Σ_b a_{i,b})²−Σ_b a_{i,b}²] / Σ_i(Σ_b a_{i,b})²，对应 Σ≈λuuᵀ 时的交叉项。
+    null_resid: 128 行独立残差的 |相关系数| 期望大约是 0.07。
+    axis: {off_energy: 0.578, max_canon: 0.603, resid_cross: 0.072, top_pearson: -0.028, top_quad: -0.305, top_energy: 0.169, cross_share: -0.022}
+    many: {off_energy: 0.880, max_canon: 0.848, resid_cross: 0.070, top_pearson: -0.014, top_quad: -0.289, top_energy: 0.160, output_mse: 1.2613, cross_share: -0.016}
+    one: {off_energy: 0.951, max_canon: 0.887, resid_cross: 0.066, top_pearson: -0.015, top_quad: -0.358, top_energy: 0.997, output_mse: 0.0191, cross_share: -0.353}
+    reading: ① 的 0.880 和 0.951 高于坐标独立的 0.578，旋转作用在 X 上。③旧三组都在 0.07 附近，单一方向被其余坐标冲淡。改成投到主方向以后，Pearson 仍只有 -0.015 左右，因为按块标准化会抹掉幅度。二次型在 one 上是 -35.8%，和交叉项 -35.3% 对齐，这个方向占迹的 99.7%。axis 和 many 的主方向二次型也大约 -30%，但那个方向只占迹的 16% 左右，所以总交叉项仍然接近零。交叉项不适合当主诊断。
+  full_vs_block:
+    data: 合成，一个大潜变量再乘全局正交阵。正交阵来自种子 31。校准 256 条，种子 101。评估 256 条，种子 202。两批独立。k-means 种子 7 到 11，8 次迭代，8 个质心。
+    check: 前向用 ||Σ^{1/2} v||² 对 vᵀΣv，相对差必须小于 1e-6，否则程序退出。不量化的往返也必须小于 1e-6。这次两项都过了。
+    block_mse: [0.0228, 0.0244, 0.0206, 0.0204, 0.0195]
+    full_mse: [0.0269, 0.0235, 0.0204, 0.0224, 0.0218]
+    mean: {block: 0.0216, full: 0.0230}
+    spectrum: {top1_share: 0.998, tail_share: 0.002, conditional_ratio: 0.002}
+    std: 五个种子的样本标准差，除以 4。
+    in_sample: {block: 0.0217, block_std: 0.0020, full: 0.0197, full_std: 0.0022}
+    eval: {block: 0.0216, block_std: 0.0020, full: 0.0230, full_std: 0.0025}
+    eps_scan:
+      note: 只改完整白化的 ε。块白化仍是上面的 0.0216 ± 0.0020。ε 是加在特征值上的相对下限，1e-6·tr/64 为默认。
+      "1e-4": {eval: 0.0220, eval_std: 0.0022, in_sample: 0.0191, in_std: 0.0020}
+      "1e-3": {eval: 0.0180, eval_std: 0.0025, in_sample: 0.0170, in_std: 0.0025}
+      "1e-2": {eval: 0.0127, eval_std: 0.0024, in_sample: 0.0129, in_std: 0.0025}
+      "1e-1": {eval: 0.0110, eval_std: 0.0027, in_sample: 0.0112, in_std: 0.0027}
+    keep_scan:
+      note: 小于第 k 大的特征值抬到第 k 个，反白化的增益被封顶。k=1 时下限等于最大特征值，度量接近各向同性缩放。
+      1: {eval: 0.0770, eval_std: 0.0071, in_sample: 0.0774, in_std: 0.0071}
+      4: {eval: 0.0150, eval_std: 0.0026, in_sample: 0.0152, in_std: 0.0027}
+      8: {eval: 0.0154, eval_std: 0.0026, in_sample: 0.0156, in_std: 0.0026}
+      16: {eval: 0.0165, eval_std: 0.0026, in_sample: 0.0165, in_std: 0.0026}
+    longer: {seed: 7, iterations: 25, block_eval: 0.0212, full_eval: 0.0261, block_in: 0.0213, full_in: 0.0231}
+    amplification:
+      split: 按校准集最大特征向量把输出 MSE 拆成主方向、其余 63 维、以及两项的交叉。五项都是 5 个种子的平均。
+      block_in: {strong: 0.0214, weak: 0.0003, cross: -0.0000}
+      block_out: {strong: 0.0213, weak: 0.0003, cross: -0.0000}
+      full_in: {strong: 0.0092, weak: 0.0106, cross: -0.0000}
+      full_out: {strong: 0.0091, weak: 0.0143, cross: -0.0004}
+      full_out_minus_in: {strong: -0.0000, weak: 0.0038, cross: -0.0004}
+      weak_moment: {calib: 0.1559, eval: 0.1580, ratio: 1.014}
+      weak_residual: {block: 0.1180, full: 5.8010}
+      reading: 样本外完整白化比样本内多出来的部分在弱方向上，主方向几乎不动。块白化的弱方向样本内样本外都是 0.0003。评估集在这 63 维上的总能量只比校准集高 1.4%，但完整白化的残差在这些方向上的均方是块白化的约 49 倍，所以子空间内部对不齐就会进评估 MSE。主方向上完整白化样本内样本外都是 0.009，块白化是 0.021。净差距被弱方向翻过来，不是主方向上的度量更差。
+    reading: 秩 1 时 Σ≈λuuᵀ，输出误差只取决于标量 s_i=W_i·u。完整白化和块白化都是对这一个标量做 8 级量化，16 块装的是同一个自由度，PQ 不能跨块联合编码。条件度量平均 0.002，接近零，信息是冗余的，问题不在度量上。样本内完整白化 0.0197，不高于块白化 0.0217。样本外 0.0230 对 0.0216 的差距来自弱方向，见 amplification。这一组不能用来判断完整度量有没有价值。
+  graded_latent:
+    data: 4、6、8 个全局潜变量，尺度从 8 逐级减半，其余坐标 0.05，再乘一个全局正交阵。校准 256 条，种子 111。评估 256 条，种子 222。正交阵种子 41 加潜变量个数。
+    conditional_ratio: 0.001
+    top_share: 0.998
+    eval_mse:
+      4: {block: 0.0540, block_std: 0.0049, full: 0.0656, full_std: 0.0011}
+      6: {block: 0.0629, block_std: 0.0066, full: 0.0766, full_std: 0.0024}
+      8: {block: 0.0570, block_std: 0.0051, full: 0.0652, full_std: 0.0015}
+    weak_out_minus_in: {4: 0.0100, 6: 0.0117, 8: 0.0100}
+    weak_residual: {4: {block: 0.1039, full: 13.7358}, 6: {block: 0.0999, full: 14.5422}, 8: {block: 0.0973, full: 12.5292}}
+    reading: 条件度量仍是 0.001，前几个特征值占迹的 99.8%。其余块把这几个全局方向张成了，跨块信息还是冗余的，没有离开退化情形。完整白化样本外比样本内多出来的同样在前几个特征向量之外，块白化的弱方向不动。这里的输出 MSE 不能决定完整度量有没有价值，也不能说明 4 维分块够用。
+  pq_retest:
+    script: scripts/pq_retest.py
+    separate_from_cpp: 这里全是 numpy 种子。C++ 自检的 0.0216 / 0.0230 是另一套实现，两组数字不能放进同一张表。
+    rule: 样本内完整白化不差、样本外明显更差、放宽 ε 后差距收窄或反超，判成样本外放大。两条路径各自选 ε 之后，领先幅度要大于两边种子标准差之和。这个「标准差之和」是保守判据：种子数变多时，单个种子的标准差不缩小，倍数不会因此变强。显著性看均值的标准误，或同一组 k-means 种子上的配对差值。at_edge 为真或曲线到 3 还在降，先不下结论。
+    grid: [1e-6, 1e-4, 1e-3, 1e-2, 3e-2, 1e-1, 0.3, 1, 3]
+    data: 权重种子 11。秩 1 的正交阵 31，校准 101，评估 202。8 次迭代，5 个种子，标准差除以 4。
+    eps_1e-6:
+      block: {mse_cal: 0.0228, mse_cal_std: 0.0016, mse_eval: 0.0211, mse_eval_std: 0.0015, weak_share: 0.0147}
+      full: {mse_cal: 0.0213, mse_cal_std: 0.0014, mse_eval: 0.0243, mse_eval_std: 0.0014, weak_share: 0.5023}
+      n_weak: 63
+    raw: {mse_eval: 0.0680, mse_eval_std: 0.0052}
+    eps_select: 前 192 条估计 Σ，后 64 条各自选 ε。用 192 条估计 64×64 比 256 条更噪，选出的 ε 偏大，用回全部 256 条再评估是偏保守的。评估集不进入挑选。
+    rank1_selected:
+      block: {eps: 1e-3, at_edge: false, held: 0.0209, held_std: 0.0018, oos: 0.0211, oos_std: 0.0016}
+      full: {eps: 1e-1, at_edge: false, held: 0.0120, held_std: 0.0017, oos: 0.0120, oos_std: 0.0018}
+      held_curve_full: {1e-6: 0.0274, 3e-2: 0.0124, 1e-1: 0.0120, 0.3: 0.0127, 3: 0.0201}
+      lead: 0.0091
+      std_sum: 0.0034
+      rho_full: {median: 1.074, max: 4.226, weighted: 1.355, seed_std: 0.019}
+    eps_1e-1_spectrum: {eps_over_lam_max: 0.0016, weak_trace_share: 0.0025, eps_over_weak_mean: 38.7, cond_floored: 635.3, n_above_eps: 1}
+    graded:
+      note: 尺度从 8 逐级减半，其余 0.05，再全局旋转。正交阵种子 45、47、49，校准 111，评估 222。同一套权重。块白化的曲线都在网格内部回头，没有降到 3，所以不拿去和 raw、对角白化比。
+      4: {block_eps: 1e-1, full_eps: 0.3, block_oos: 0.0645, block_oos_std: 0.0062, full_oos: 0.0407, full_oos_std: 0.0024, lead: 0.0238, std_sum: 0.0086, n_above_eps: 4, rho_weighted: 1.344, rho_max: 3.520, rho_median: 1.088}
+      6: {block_eps: 1e-2, full_eps: 0.3, block_oos: 0.0581, block_oos_std: 0.0038, full_oos: 0.0334, full_oos_std: 0.0019, lead: 0.0247, std_sum: 0.0057, n_above_eps: 4, rho_weighted: 1.346, rho_max: 3.519, rho_median: 1.142}
+      8: {block_eps: 1e-4, full_eps: 1e-1, block_oos: 0.0637, block_oos_std: 0.0118, full_oos: 0.0393, full_oos_std: 0.0051, lead: 0.0243, std_sum: 0.0169, n_above_eps: 5, rho_weighted: 1.314, rho_max: 3.568, rho_median: 1.126}
+    reading: 网格含 3e-2，四组的 at_edge 都是假，曲线到 3 都已回升，块白化没有一路降到 3。秩 1 上块白化选中 1e-3，64 条上和 1e-6 只差 0.0001；完整白化选中 1e-1，评估集 0.0120±0.0018 对块白化 0.0211±0.0016，领先 0.0091，大于两边标准差之和 0.0034。rho 在选中的 ε 上、用五个种子的评估贡献平均后再加权。秩 1 组是中位 1.074、最大 4.226、加权 1.355，各种子加权的标准差 0.019。4、6、8 个潜变量分别是加权 1.344、1.346、1.314。放大集中在估得偏低的方向上，选中的 ε 把这些方向抬平以后，放大被压下去。
+    conclusion:
+      scope: 合成的低秩跨块数据。numpy 种子。不和 C++ 的 0.0216 / 0.0230 放进同一张表。
+      statement: 两边公平选了 ε 之后，完整白化的样本外误差比块白化低 37%～43%。四组都这样。
+      ratio:
+        rank1: {full_over_block: 0.57, lead_over_std_sum: 2.7}
+        4: {full_over_block: 0.63, lead_over_std_sum: 2.8}
+        6: {full_over_block: 0.57, lead_over_std_sum: 4.3}
+        8: {full_over_block: 0.62, lead_over_std_sum: 1.4, block_std: 0.0118}
+      eight_20seeds:
+        block_eps: 3e-2
+        block_oos: 0.0607
+        block_oos_std: 0.0082
+        full_eps: 1e-1
+        full_oos: 0.0351
+        full_oos_std: 0.0059
+        full_over_block: 0.58
+        n_above_eps: 5
+        note: 种子标准差仍是单个种子的波动，和上面四组的「标准差之和」是同一口径，不能拿倍数去和 1.4 倍比。
+        mean_se: {block: 0.0018, full: 0.0013, combined: 0.0022, lead: 0.0256, lead_over_combined: 11.4}
+        paired: {mean: 0.0256, std: 0.0065, se: 0.0015, lead_over_se: 17, full_wins: 20, n: 20}
+        check: √(0.0018²+0.0013²)≈0.0022，领先约是它的 11.4 倍。配对差值的标准误约 0.0065/√20≈0.0015，领先约是它的 17 倍，20 次全赢。配对把大部分噪声抵消了，所以比合并标准误更强。
+      block_eps: 块白化对 ε 不敏感。四组选中的 ε 从 1e-4 到 1e-1，跨了三个数量级。秩 1 上 1e-6 和 1e-3 的差别比标准差小一个量级。20 个种子的 8 潜变量组里，64 条曲线从 1e-6 到 1e-1 都在 0.0593～0.0595，选中的却是 3e-2。这一段基本是平的，选到哪一点取决于验证样本的噪声。固定用默认 1e-6，不逐层选。
+      full_eps: 完整白化选中的 ε 落在 0.1～0.3，20 个种子的 8 潜变量组仍是 1e-1。曲线有谷底，必须选。
+      form: 选中的 ε 下只留下 1 个、或 4～5 个高于 ε 的特征值，其余方向抬成各向同性。实际是白化前 r 个主方向，其余方向不白化。r 取高于 ε 的特征值个数，不另外调，也不往上加。ε 按 tr/d 定义，换一个谱，同一个 ε 留下的 r 就不同。
+      rho: 加权值高于中位数，放大集中在估得偏低的方向上。选中的 ε 把这些方向抬平以后，放大被压下去。下面都是五个种子、各自选中的 ε。秩 1 组：加权 1.355，中位 1.074，最大 4.226，各种子标准差 0.019。4 个潜变量：加权 1.344，中位 1.088，最大 3.520。6 个潜变量：加权 1.346，中位 1.142，最大 3.519。8 个潜变量：加权 1.314，中位 1.126，最大 3.568。四组加权都在 1.31～1.35，弱方向放大在四组里都成立，不是秩 1 的特例。
+      rank_scan:
+        data: 8 个潜变量，20 个种子，ε 固定 1e-1。r 不超过高于 ε 的个数时，和这一档 ε 相同。r 更大时，多出来的方向改回用自己的特征值。
+        spectrum: 高于 ε 的是 5 个。第 6、7、8 个特征值分别是 ε 的 0.50、0.13、0.046 倍。
+        5: {oos: 0.0351, oos_std: 0.0059}
+        8: {oos: 0.0356, oos_std: 0.0059, paired_vs_5: -0.0005, paired_std: 0.0005, better_than_5: 2}
+        16: {oos: 0.0373, oos_std: 0.0057, paired_vs_5: -0.0023, paired_std: 0.0006, better_than_5: 0}
+        reading: r=8 不比 r=5 好，20 个种子里只有 2 次更好。r=16 二十次全输，样本外变差，不是变平。多出来的方向特征值本来就在 ε 附近，单独白化就是把收缩撤掉一部分，弱方向的放大又回来了。所以 r 取高于 ε 的特征值个数，不另外调，也不往上加。比它小，主方向白化不全，自测里 r=1、2 明显更差，这次没有重跑这一侧。比它大，会把弱方向的放大带回来。
+      before_llama:
+        status: 合成数据能回答的都答完了。剩下两件只能用 Llama 3 8B 的真实激活：重尾谱和离群通道，以及全尺寸校准样本取 d 的几倍。
+        inference: x·Ŵᵀ = x·Σ^{-1/2}·Wq′ᵀ，所以 Σ^{-1/2} 乘在解码后的权重上，和乘在激活上，是同一个变换。区别只在什么时候算。离线解码只付一次代价。在线解码或者用 PQ 码查表时，每个 token 都要付一次，这时用低秩形式，代价 O(d·r)，不用稠密矩阵。块白化对应的代价是 d·4。d=4096 的稠密形式是每个 token 一次 4096×4096。契约指定低秩实现，并写明是离线解码还是在线变换。
+        spectrum: 这四组是人为造的少数几个大潜变量。真实激活的谱是重尾的，还有离群通道，有效秩和所需的 ε 都可能不同。d=4096 时完整 Σ 的校准样本按 n ≥ 数倍 d 来定，具体倍数等真实谱出来再定。
+        first_measurement: 见文末 llama_retest。校准和评估各 16d 条 token，按序列切分。先看谱、ε 和 r，再跑块白化、低秩完整白化和 raw。
+  settled:
+    - 交叉项只是辅助指标，可能为负，不能当损失。
+    - 秩 1 对照中，块对角近似靠残差抵消占了便宜，5 个 k-means 种子的交叉项都是负的。
+    - 合成的低秩跨块数据上，两边公平选 ε 之后，完整白化的样本外误差比块白化低 37%～43%。这一阶段收尾。r 取高于 ε 的特征值个数，不另外调，也不往上加。块白化固定默认 ε。弱方向放大在四组里都成立。「标准差之和」是保守判据，显著性看标准误或配对差值。这组 numpy 数字不和 C++ 的 0.0216 / 0.0230 放一张表。重尾谱、离群通道和全尺寸样本倍数见 llama_retest，还没有实测。
+
+llama_retest:
+  script: scripts/llama3_retest.py
+  status: 脚本已入库。numpy 自测跑通。collect 需要 torch、transformers 和权重，这里没跑。第一次只跑一层，层号就是 model.layers 的下标。
+  smoke: contract/smoke_8b.md
+  first_run: python3 scripts/llama3_retest.py collect --model /路径/Meta-Llama-3-8B --cal cal.jsonl --eval eval.jsonl --layers 1 --positions attn_in o_in mlp_in --out runs/ && python3 scripts/llama3_retest.py analyze --stats runs/ --d-sub 4 --k 256 --seeds 2 --select-seeds 1
+  numpy_selftest:
+    data: d=64，5 个大方向加重尾，一个离群通道，首 token 放大 20 倍。k=8，numpy k-means，不加载模型。
+    lowrank: 两种首 token 口径都赢了块白化。含首 token 的配对 z 是 12.5 和 21.7，排除后是 6.8 和 16.0。5 个种子全赢。r 都是 5。r=2 明显更差，r=10 和 r=20 的 z 不超过 3，不往上加。
+    rho: 含首 token 中位 0.963、最大 1.045、加权 0.976。排除后中位 1.011、最大 1.112、加权 1.030。两种口径都是 4 个弱方向，55 个方向低于 1e-5·λmax，不计入。以前报的最大 18.6 是这些测不准的方向除出来的，不是 rho 本身。
+    pass: lowrank_pass 在两种口径上都是真。ε 不在网格端点。这是合成自测，不能当成 Llama 的结果。
+  inherits: 流程和指标沿用合成阶段。ε 只在校准集内部选，网格仍是 1e-6、1e-4、1e-3、1e-2、3e-2、0.1、0.3、1、3。选完后在该档全部校准序列上重估 Σ，再打评估集。评估集不进入挑选。交叉项只是辅助，可能为负，不能当损失。减均值只用于条件数对照，不改白化。r 取高于 ε 的特征值个数，不另外调，也不往上加。块白化的 ε 固定 1e-6。
+  open_questions: [重尾谱和离群通道, 全尺寸校准样本取 d 的几倍]
+  corpus:
+    scene: 方案 Gate 0 的部署场景是通用文本上的 WikiText-2 与 C4 困惑度。目标任务还没有业务方指定，所以不用领域语料。
+    calibration: C4 训练集里互不重叠的文档。
+    evaluation: WikiText-2 训练集里互不重叠的文档。
+    held_out: 不使用 WikiText-2 的 test，也不使用日后要报 C4 困惑度的那一份验证划分。激活评估和日后的困惑度不共用序列。
+    split: 切分以序列为单位。一条序列里的 token 高度相关，不能在 token 级别随机切分。
+  pq:
+    d_sub: 4
+    nbits: 8
+    k: 256
+    scope: 这是方案里 FFN 的部署配置，打在 gate、up、down。注意力和词表走 FP8，不在这套 PQ 里。第一轮仍量化三个 4096 维位置，q、k、v、o 的误差要标明不是部署路径。
+    iterations: 用 Faiss 的 train / compute_codes 及其默认迭代。不用合成脚本里的 8 次，那是为了不动 0.4642。
+    training_points: 不改 k。Faiss 每个质心至少 39 个训练点，k=256 时至少 9984 行。k_proj 和 v_proj 只有 1024 行，脚本会警告，这两张的量化结果只作参考。q_proj 和 o_proj 是 4096 行，同样低于 9984，也注明。gate 和 up 单层 14336 行，够。down 单层 4096 行不够；部署时每 4 层拼成 16384 行，那是后面的事。
+  layers:
+    round1: [1, 15]
+    index: 脚本把这个数直接用作 model.layers 的下标。1 是第二层，15 是第十六层。靠前的层看离群通道，15 代表中间。第一次只传 --layers 1。
+    later: 第一轮三个 4096 维位置都跑通之后，再加最后一层，然后按需要扩到 32 层。
+  positions:
+    round1:
+      - {name: attention 输入, after: input_layernorm, d: 4096, weights: [q_proj, k_proj, v_proj]}
+      - {name: o_proj 输入, d: 4096, weights: [o_proj]}
+      - {name: MLP 输入, after: post_attention_layernorm, d: 4096, weights: [gate_proj, up_proj]}
+    round2:
+      - {name: down_proj 输入, after: SwiGLU, d: 14336, weights: [down_proj], reason: d 是 4096 的 3.5 倍，n 要按同样的倍数放大。SwiGLU 之后的谱通常最重尾。}
+    sigma: 共用同一个输入的投影共用一个 Σ。输出 MSE 按权重矩阵分开报，gate 和 up 不能并成一个数。
+  sample:
+    tokens_per_side: 16d
+    d4096: 65536
+    sequences: 64
+    length: 1024
+    reserve: 多采若干条备用。坏序列丢掉之后仍凑满 64 条完整序列，不用半截序列去补。
+    eps_split: 校准序列按约 3:1 切开，前一份估 Σ，后一份选 ε，再在该档全部校准序列上重估。
+    bos: 每段序列都补一个 BOS，并单独记下首 token。分析时减掉就是排除口径，不用重新采样。两个口径都报。部署时首 token 也要过同一层，用哪个口径等真实激活出来再定。自测里 rho 在去掉数值底以下的方向之后，含首 token 是中位 0.963、最大 1.045，排除后是 1.011 和 1.112。以前的最大 18.6 来自 λ 只有 λmax 的 1e-10 那些方向，FP32 分块累加测不准。真实模型若尖峰仍落在弱方向上，而且校准集和评估集对不齐，就要定口径，或者把首 token 单独处理。
+  spike:
+    where: 情况 A 或 B 看残差流，不看投影输入。mlp_in 的投影在 post_attention_layernorm 之后，RMSNorm 把每个 token 的 RMS 拉到 1 附近，token_rms/median 会恒等于 1，永远判成情况 A，而且测不出来。resid 取 decoder layer 的输入，再除以序列中位数。peak 才取投影输入上的 max|x_j|/rms(x)，这是模长被压平之后真正进 Σ 的量。第 15 层的 resid 是上一层的输出，尖峰是前面各层积出来的。
+    hook: layer 的 pre-hook 用 with_kwargs=True，需要 PyTorch 2.0 及以上。HF 新版用关键字参数传 hidden_states。torch 的 hook 还没在真实模型上跑过。测量主机上按日志搜索时，以那台机器上脚本的实际文字为准。仓库里这句是「残差流 RMS 和投影 peak 必须同时存在。缺 resid 时不能改用 peak 打分。」另一份脚本写的是「残差流 hook 没有在投影 hook 之前触发：不能用 RMSNorm 之后的 peak 代替打分」，并用 len(resid) 和 len(peak) 是否相等一起检查。正常前向时，decoder layer 的 pre-hook 一定先于它内部投影层的 pre-hook，所以这条断言不一定是两个 hook 的顺序反了。更常见的是两种。layer hook 根本没有触发，或者没拿到 hidden_states，比如 transformers 版本不同、参数传法变了。后一种通常先报 KeyError，走不到这条断言。layer hook 没触发时，也不会读到上一条序列留下的 resid。每条序列开始时 new_seq 把 resid 清成 None，所以一定会触发这条断言，不会拿旧数据静默打分。追踪器采满之后，new_seq、on_resid、on_proj 都直接返回，采满以后也不会因为 resid 是空的而误触发这条断言。另一种是 resid 和 peak 的 token 数不同，一般是 batch 维或序列维取错了。真的报错时，把完整 traceback 以及 transformers、torch 的版本一起发回。不管是哪一种，都不能改用 peak 打分。
+    output: 每条序列按 resid 留 top-5，字段是序列号、位置、token id、resid、peak，写在 *_stats.npz 的 cal_spikes 和 eval_spikes。某个位置的 Σ 满了就不再记这个位置的尖峰，也不再把同一篇文档的后半段送进模型。spike_report.json 报超过 --spike-thr（默认 10）的尖峰数、其中 pos 0 的占比、pos>0 的 token 排行和涉及的序列数，以及这些超阈值尖峰里 pos 0 和其余位置的 peak 中位数。没有超阈值尖峰时不判情况。有尖峰且 pos 0 占比 ≥95% 是情况 A，否则是情况 B。缺 resid 时不能改用 peak 打分。
+    selftest: 200 条序列，首 token 放大 50 倍，每 4 条在位置 20 放一个放大 30 倍的换行。判成情况 B，pos 0 占 80%，该 token 出现 50 次、中位位置 20。
+    case_b: 尖峰出现在 pos>0 也不一定要把它们放进 Σ。只出现在固定前缀里，例如 system prompt 的换行，前缀缓存可以预计算 KV，和 BOS 一样。出现在用户输入里且位置不固定，预计算用不上，只能纳入 Σ，或者用旋转把尖峰吸收掉。排行里的 median_pos 和 token 文本用来区分这两种。
+    dtype: 激活按 bf16 采集。Σ 每 512 个 token 在 FP32 里算 bᵀb，再加进 FP64 总和，快照仍是 FP64。分块长度是 --accum-chunk。collect 关掉 TF32，否则 Ampere/Ada 上的 FP32 矩阵乘尾数只有 10 位，Σ 的相对误差会到大约 1e-3。
+  spectrum_first:
+    before_pq: 每个位置先出下面几项，不跑 PQ。
+    eigenvalues: log 尺度的谱。前 1、8、64 个方向的能量占比，以及参与率 (Σλ)²/Σλ²。
+    outliers: E[x_j²] 的 max/median，以及超过中位数 100 倍的通道数。
+    block_condition: 1024 个 4×4 块的条件数，报最小值、中位数、最大值，并和减均值后的条件数对照。减均值不改白化。
+    eps_r: 校准集内部选出的 ε 和有效秩 r，必须报是否落在网格端点。
+    rho: 中位数、最大值、加权值，以及弱方向个数和低于数值底的方向个数。弱方向仍是低于 1e-3·λmax。rho 只统计其中 λ > 1e-5·λmax 的方向，更低的方向是 FP32 分块累加测不准的，不计入，个数另报。阈值是 --floor-rel。加权仍是各种子的评估贡献先平均再加权。配对不够、种子加到 20 个时，用这 20 个重新平均，不留在最初的 5 个。共用一个 Σ 的各张权重按各自的残差能量相加，不是等权。真实激活的条件数到不了 1e10 时，低于数值底的个数应为 0。
+    question: ε 在 0.1～0.3 时，r 是个位数还是几百。若是几百，O(d·r) 的推理代价和「少数几个大潜变量」都要重新评估，这一轮不能把低秩完整白化写进部署。
+  n_sweep:
+    multiples: [1, 2, 4, 8, 16]
+    design: 评估集固定为那 64 条序列。校准用同一批序列的前缀。d=4096、序列长 1024 时，1、2、4、8、16 倍分别是前 4、8、16、32、64 条。每一档都重做选 ε、重估 Σ、再评估。
+    rule: 块白化和低秩完整白化分开取最小倍数。低秩还要求 r 与 16d 相同。样本外 MSE 相对 16d 的增幅不超过 1%，或者配对差值不超过 2 个标准误，两条满足一条即可。只和 16d 比 1 个标准误会顶在最大档，因为标准误很小，等于要求完全一样。返回值等于最大档时记成未收敛，不记成需要 16d。最大档和自己比一定通过，扫不到更小的档只说明范围内没收敛。扫描只有一档时不判收敛，label 写成「N (仅一档，不判收敛)」，converged 为空。`--mult 1` 的校准快照只有 0.75d 和 1d，扫描只剩 1d，它自己就是最大档，这一行不能读成没收敛。每一档的失败原因和 converged 一起输出，只有两种。低秩的 r 和最大档不同，记 r_mismatch(r=该档→最大档)，这一档直接跳过。r 相同但 MSE 超出容差，记 mse_tol，这才是 Σ 估计的方差。r 随倍数不下降，多出来的方向是样本增多后才估出来的，最大档本身也未必够。相邻两档 r 相同也归这一类，不要求严格上升。来回跳要求 r 至少下降过一次，是 ε 附近的特征值不稳定，问题在 ε 的选择，不在样本数。两类不重叠。归类用所有档的 r，包括通过的档、mse_tol 的档和最大档本身，不能只看标了 r_mismatch 的失败档。mse_tol 那一档的 r 已经和最大档对齐，不会写进 r_mismatch 标签。漏掉它，中间是否下降过就可能判错。报告另给 r 序列。只有一档时序列只有一个数，例如摸底的 `1:r`，记成「仅一档，不归类」，和倍数那一行的「仅一档，不判收敛」一样。判断不了有没有下降过，不归这两类。mse_tol 和这两种 r_mismatch 都能支持排除首 token 来估 Σ，写进契约时的理由不一样。
+    selftest: numpy 自测，d=64、k=8。含首 token 时块白化和低秩都是 >=16（未收敛），不读成需要 16d。失败档：块白化 1、2、4、8 都是 mse_tol；低秩是 r_mismatch(r=2→5)、r_mismatch(r=2→5)、r_mismatch(r=4→5)，8 是 mse_tol。完整 r 序列是 2、2、4、5、5，对应 1d、2d、4d、8d、16d。8d 是 mse_tol，r 已经是 5，和最大档相同，不写在 r_mismatch 里。只看失败档会漏掉最后这个 5。算上它才是完整序列，不下降，归第一类。1d 和 2d 都是 r=2，不是严格上升。排除首 token 后，块白化是 2，低秩是 1，这两档收敛，块白化的 1 倍是 mse_tol。自测里首 token 是人为放大 20 倍、能量 400 倍构造出来的，所以这次未收敛只说明判读逻辑是对的，不是 Llama 的结果。扫描只有一档时，倍数 label 是「1 (仅一档，不判收敛)」，converged 为空；r 序列记成「仅一档，不归类」。这两条在自测开头单独断言，不靠这次 16 档扫描。
+    readout: 测量主机跑完 collect 和 analyze 后，发回 spike_report.json 和 analyze 的输出。先看三样。尖峰判的是情况 A 还是 B。排除首 token 后，有效秩 r 是多少。低秩对块白化的配对 z。`--mult 1` 摸底时，倍数那一行是「仅一档，不判收敛」，r 序列是「仅一档，不归类」，这两行都不拿来下结论。需要分档判断的，只用 1、2、4、8、16 这五档的完整 r 序列，等这五档的扫描出来再判。
+  paths:
+    - {name: raw, eps: null}
+    - {name: 块白化, eps: 1e-6}
+    - {name: 低秩完整白化, eps: 校准集内部选, r: 高于 ε 的特征值个数}
+    - {name: 对角白化, eps: 1e-6, role: 辅助}
+  rank_scan: 在选中的 ε 上，比较 r 等于高于 ε 的个数，以及这个数的 2 倍和 4 倍，且不超过 d。更大的 r 不更好，就不往上加。r > r_eff 且 z 落在 [1, 6) 时，这张权重的种子加到 seeds_ext 再扫一遍。区间用带符号的 z：只加「更大的 r 看起来更好」的一侧。默认自测里这些行的 z 是负的，不会加种子。
+  decision:
+    seeds: 每条路径先跑 5 个 k-means 种子。配对差值不足 3 个配对标准误时，加到 20 个种子再判。种子数少于 5 时也加到 seeds_ext。加完仍少于 5，lowrank_pass 不定，两个子判定为空，不算通过也不算不通过。20 个种子之后仍不足 3 个，这个矩阵不采纳低秩完整白化。配对判定和 r 扫描用同一批种子。block 和 lowrank 一起补，小行相对误差和 rho 的贡献同步补。
+    primary: 原始空间的样本外输出 MSE。
+    also_report: [小行相对误差, 交叉项占比]
+    cross_role: 没有小行口径时，交叉项占比只作辅助，不能当损失。
+    adopt: 两层、三个 4096 维位置上，每一张权重对块白化的配对差值都超过 3 个标准误，并且 r 扫描确认不需要往上加，低秩完整白化才写进契约。
+    fallback: 有一张权重不满足，就这张退回块白化，按层、按矩阵分别记录。不因为旁边的矩阵过了就把整层写成低秩。
+  cost_note: d=4096 时，6.6 万条激活累加 Σ 约 1.1e12 次运算。4096×4096 的特征分解在 CPU 上要几十秒。14336 维的 float64 Σ 约 1.6 GB，特征分解要几分钟。这些都在 48GB 的 4090 主机上做。

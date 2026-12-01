@@ -1,0 +1,272 @@
+.:
+total 304
+drwxr-xr-x 8 root root   4096 2026-11-30 12:44:37.886929544 +0800 .
+drwxr-xr-x 6 root root    332 2026-11-28 10:26:35.064700951 +0800 ..
+drwxr-xr-x 2 root root     49 2026-11-28 10:34:55.165203779 +0800 __pycache__
+-rw-r--r-- 1 root root   2844 2026-11-30 11:46:22.875246156 +0800 a4-analyze.log
+-rw-r--r-- 1 root root   2780 2026-11-28 14:35:22.112026723 +0800 analyze.log
+-rw-r--r-- 1 root root     73 2026-11-28 14:35:22.112026723 +0800 analyze.times
+drwxr-xr-x 2 root root   8192 2026-11-30 12:45:37.623476411 +0800 b1
+-rw-r--r-- 1 root root   7047 2026-11-30 11:25:10.651851570 +0800 b1-collect.fail1.log
+-rw-r--r-- 1 root root   3293 2026-11-30 12:45:38.399483515 +0800 b1-collect.log
+drwxr-xr-x 2 root root     66 2026-11-30 12:43:20.462220717 +0800 b1-corpus
+-rw-r--r-- 1 root root   1306 2026-11-30 12:42:27.365734629 +0800 build_b1_corpus.log
+-rw-r--r-- 1 root root   1569 2026-11-30 12:42:04.277523257 +0800 build_b1_corpus.py
+-rw-r--r-- 1 root root   1558 2026-11-30 12:42:04.273523220 +0800 build_b1_corpus.py.orig
+-rw-r--r-- 1 root root   3388 2026-11-30 12:42:04.285523330 +0800 build_b1_corpus.run1.log
+-rw-r--r-- 1 root root   2029 2026-11-28 10:35:44.101644396 +0800 build_jsonl.log
+-rw-r--r-- 1 root root   5365 2026-11-28 10:34:54.645199097 +0800 build_jsonl.py
+-rw-r--r-- 1 root root  82973 2026-11-28 10:35:43.729641046 +0800 cal.jsonl
+-rw-r--r-- 1 root root   3045 2026-11-28 10:37:31.422610697 +0800 collect.log
+-rw-r--r-- 1 root root     73 2026-11-28 10:37:31.422610697 +0800 collect.times
+drwxr-xr-x 2 root root     61 2026-11-28 10:26:56.008889529 +0800 contract
+-rw-r--r-- 1 root root    975 2026-11-28 10:35:43.841642055 +0800 corpus_manifest.json
+-rw-r--r-- 1 root root 139210 2026-11-28 10:35:43.729641046 +0800 eval.jsonl
+drwxr-xr-x 2 root root     30 2026-11-28 10:26:56.000889457 +0800 scripts
+drwxr-xr-x 2 root root    136 2026-11-28 14:35:22.064026267 +0800 smoke
+-rw-r--r-- 1 root root   1928 2026-11-28 10:36:54.142275031 +0800 versions.txt
+
+b1:
+total 11047444
+drwxr-xr-x 2 root root      8192 2026-11-30 12:45:37.623476411 +0800 .
+drwxr-xr-x 8 root root      4096 2026-11-30 12:44:37.886929544 +0800 ..
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.555475789 +0800 L0_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:38.534935476 +0800 L0_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.555475789 +0800 L0_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:38.314933462 +0800 L0_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.575475972 +0800 L10_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:44.814992968 +0800 L10_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.575475972 +0800 L10_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:44.602991028 +0800 L10_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.579476008 +0800 L11_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:45.442998717 +0800 L11_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.579476008 +0800 L11_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:45.226996740 +0800 L11_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.579476008 +0800 L12_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:46.063004393 +0800 L12_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.579476008 +0800 L12_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:45.847002415 +0800 L12_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.583476045 +0800 L13_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:46.683010069 +0800 L13_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.583476045 +0800 L13_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:46.471008128 +0800 L13_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.587476082 +0800 L14_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:47.303015745 +0800 L14_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.583476045 +0800 L14_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:47.091013804 +0800 L14_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.587476082 +0800 L15_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:47.927021458 +0800 L15_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.587476082 +0800 L15_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:47.711019480 +0800 L15_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.591476118 +0800 L16_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:48.551027170 +0800 L16_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.587476082 +0800 L16_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:48.335025193 +0800 L16_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.591476118 +0800 L17_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:49.175032883 +0800 L17_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.591476118 +0800 L17_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:48.959030905 +0800 L17_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.595476154 +0800 L18_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:49.811038705 +0800 L18_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.591476118 +0800 L18_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:49.599036764 +0800 L18_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.595476154 +0800 L19_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:50.435044418 +0800 L19_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.595476154 +0800 L19_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:50.219042440 +0800 L19_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.559475825 +0800 L1_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:39.154941152 +0800 L1_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.555475789 +0800 L1_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:38.938939175 +0800 L1_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.599476192 +0800 L20_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:51.055050093 +0800 L20_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.595476154 +0800 L20_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:50.839048116 +0800 L20_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.599476192 +0800 L21_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:51.679055806 +0800 L21_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.599476192 +0800 L21_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:51.463053829 +0800 L21_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.603476228 +0800 L22_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:52.299061482 +0800 L22_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.603476228 +0800 L22_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:52.083059505 +0800 L22_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.603476228 +0800 L23_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:52.927067231 +0800 L23_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.603476228 +0800 L23_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:52.711065254 +0800 L23_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.607476264 +0800 L24_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:53.551072944 +0800 L24_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.607476264 +0800 L24_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:53.335070966 +0800 L24_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.611476301 +0800 L25_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:54.183078729 +0800 L25_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.607476264 +0800 L25_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:53.971076789 +0800 L25_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.611476301 +0800 L26_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:54.787084259 +0800 L26_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.611476301 +0800 L26_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:54.579082355 +0800 L26_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.615476338 +0800 L27_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:55.395089825 +0800 L27_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.611476301 +0800 L27_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:55.187087921 +0800 L27_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.615476338 +0800 L28_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:55.999095355 +0800 L28_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.615476338 +0800 L28_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:55.791093450 +0800 L28_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.619476374 +0800 L29_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:56.603100884 +0800 L29_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.615476338 +0800 L29_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:56.395098980 +0800 L29_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.559475825 +0800 L2_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:39.778946865 +0800 L2_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.559475825 +0800 L2_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:39.562944888 +0800 L2_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.619476374 +0800 L30_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:57.211106450 +0800 L30_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.619476374 +0800 L30_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:57.003104546 +0800 L30_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.623476411 +0800 L31_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:57.815111980 +0800 L31_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.619476374 +0800 L31_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:57.607110076 +0800 L31_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.563475862 +0800 L3_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:40.414952687 +0800 L3_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.559475825 +0800 L3_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:40.186950600 +0800 L3_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.563475862 +0800 L4_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:41.038958400 +0800 L4_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.563475862 +0800 L4_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:40.822956423 +0800 L4_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.567475898 +0800 L5_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:41.662964112 +0800 L5_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.563475862 +0800 L5_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:41.446962135 +0800 L5_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.567475898 +0800 L6_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:42.286969825 +0800 L6_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.567475898 +0800 L6_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:42.070967848 +0800 L6_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.571475935 +0800 L7_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:42.910975537 +0800 L7_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.567475898 +0800 L7_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:42.694973560 +0800 L7_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.571475935 +0800 L8_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:43.534981250 +0800 L8_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.571475935 +0800 L8_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:43.314979236 +0800 L8_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.575475972 +0800 L9_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:44.154986926 +0800 L9_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.571475935 +0800 L9_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:43.942984985 +0800 L9_mlp_in_weights.npz
+-rw-r--r-- 1 root root       493 2026-11-30 12:45:37.623476411 +0800 b1_meta.json
+
+b1-corpus:
+total 668
+drwxr-xr-x 2 root root     66 2026-11-30 12:43:20.462220717 +0800 .
+drwxr-xr-x 8 root root   4096 2026-11-30 12:44:37.886929544 +0800 ..
+-rw-r--r-- 1 root root 337658 2026-11-30 12:42:09.257568847 +0800 cal.jsonl
+-rw-r--r-- 1 root root    297 2026-11-30 12:43:20.462220717 +0800 corpus_check.json
+-rw-r--r-- 1 root root 332537 2026-11-30 12:42:27.145732615 +0800 eval.jsonl
+
+smoke:
+total 852420
+drwxr-xr-x 2 root root       136 2026-11-28 14:35:22.064026267 +0800 .
+drwxr-xr-x 8 root root      4096 2026-11-30 12:44:37.886929544 +0800 ..
+-rw-r--r-- 1 root root 403084382 2026-11-28 10:37:30.650603746 +0800 L15_mlp_in_stats.npz
+-rw-r--r-- 1 root root 469762582 2026-11-28 10:37:28.386583362 +0800 L15_mlp_in_weights.npz
+-rw-r--r-- 1 root root     13056 2026-11-30 11:46:22.831245760 +0800 retest_results.json
+-rw-r--r-- 1 root root       574 2026-11-30 11:46:22.835245796 +0800 spike_report.json
+11G	b1
+664K	b1-corpus
+833M	smoke
+Filesystem         Size  Used Avail Use% Mounted on
+/dev/mapper/vg-lv   50G   38G   13G  75% /root/sj-tmp
+3e529dd5ad5b9ec7f88b326dae30791586d9cc12
+Mon Nov 30 12:53:57 HKT 2026
+== b1/b1_meta.json
+{
+ "d_sub": 4,
+ "block_eps": 1e-06,
+ "mult": 4,
+ "seq_len": 1024,
+ "layers": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31
+ ],
+ "positions": [
+  "mlp_in",
+  "down_in"
+ ],
+ "first_token": "excl",
+ "targets_excl": {
+  "mlp_in": 16384,
+  "down_in": 57344
+ },
+ "weigh
+== smoke/retest_results.json
+{
+ "L15_mlp_in_excl": {
+  "first_token": "excl",
+  "d": 4096,
+  "n_cal": 4090,
+  "n_eval": 4092,
+  "spectrum": {
+   "top1": 0.14160567408218244,
+   "top8": 0.2681870074972612,
+   "top64": 0.47257868047595597,
+   "participation_ratio": 40.45825606770006,
+   "channel_max_over_median": 119.74250730645205,
+   "n_channels_over_100x": 1,
+   "block_cond": {
+    "min": 1.138548483542121,
+    "median": 1.7
+== smoke/spike_report.json
+{
+ "thr": 10,
+ "note": "这里没有分词器，text 先留空。collect 会写成解码后的文本。",
+ "positions": {
+  "L15_mlp_in": {
+   "cal": {
+    "n_over": 6,
+    "pos0": 6,
+    "pos0_share": 1.0,
+    "case": "A",
+    "seqs_with_later_spike": 0,
+    "peak_median_pos0": 39.56248474121094,
+    "peak_median_rest": null,
+    "ranking": []
+   },
+   "eval": {
+    "n_over": 4,
+    "pos0": 4,
+  

@@ -1,0 +1,261 @@
+## ls -l b1
+total 11047428
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.555475789 +0800 L0_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:38.534935476 +0800 L0_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.555475789 +0800 L0_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:38.314933462 +0800 L0_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.575475972 +0800 L10_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:44.814992968 +0800 L10_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.575475972 +0800 L10_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:44.602991028 +0800 L10_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.579476008 +0800 L11_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:45.442998717 +0800 L11_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.579476008 +0800 L11_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:45.226996740 +0800 L11_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.579476008 +0800 L12_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:46.063004393 +0800 L12_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.579476008 +0800 L12_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:45.847002415 +0800 L12_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.583476045 +0800 L13_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:46.683010069 +0800 L13_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.583476045 +0800 L13_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:46.471008128 +0800 L13_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.587476082 +0800 L14_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:47.303015745 +0800 L14_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.583476045 +0800 L14_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:47.091013804 +0800 L14_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.587476082 +0800 L15_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:47.927021458 +0800 L15_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.587476082 +0800 L15_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:47.711019480 +0800 L15_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.591476118 +0800 L16_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:48.551027170 +0800 L16_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.587476082 +0800 L16_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:48.335025193 +0800 L16_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.591476118 +0800 L17_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:49.175032883 +0800 L17_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.591476118 +0800 L17_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:48.959030905 +0800 L17_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.595476154 +0800 L18_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:49.811038705 +0800 L18_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.591476118 +0800 L18_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:49.599036764 +0800 L18_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.595476154 +0800 L19_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:50.435044418 +0800 L19_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.595476154 +0800 L19_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:50.219042440 +0800 L19_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.559475825 +0800 L1_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:39.154941152 +0800 L1_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.555475789 +0800 L1_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:38.938939175 +0800 L1_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.599476192 +0800 L20_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:51.055050093 +0800 L20_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.595476154 +0800 L20_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:50.839048116 +0800 L20_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.599476192 +0800 L21_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:51.679055806 +0800 L21_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.599476192 +0800 L21_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:51.463053829 +0800 L21_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.603476228 +0800 L22_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:52.299061482 +0800 L22_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.603476228 +0800 L22_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:52.083059505 +0800 L22_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.603476228 +0800 L23_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:52.927067231 +0800 L23_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.603476228 +0800 L23_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:52.711065254 +0800 L23_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.607476264 +0800 L24_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:53.551072944 +0800 L24_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.607476264 +0800 L24_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:53.335070966 +0800 L24_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.611476301 +0800 L25_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:54.183078729 +0800 L25_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.607476264 +0800 L25_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:53.971076789 +0800 L25_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.611476301 +0800 L26_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:54.787084259 +0800 L26_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.611476301 +0800 L26_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:54.579082355 +0800 L26_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.615476338 +0800 L27_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:55.395089825 +0800 L27_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.611476301 +0800 L27_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:55.187087921 +0800 L27_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.615476338 +0800 L28_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:55.999095355 +0800 L28_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.615476338 +0800 L28_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:55.791093450 +0800 L28_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.619476374 +0800 L29_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:56.603100884 +0800 L29_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.615476338 +0800 L29_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:56.395098980 +0800 L29_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.559475825 +0800 L2_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:39.778946865 +0800 L2_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.559475825 +0800 L2_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:39.562944888 +0800 L2_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.619476374 +0800 L30_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:57.211106450 +0800 L30_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.619476374 +0800 L30_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:57.003104546 +0800 L30_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.623476411 +0800 L31_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:57.815111980 +0800 L31_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.619476374 +0800 L31_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:57.607110076 +0800 L31_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.563475862 +0800 L3_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:40.414952687 +0800 L3_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.559475825 +0800 L3_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:40.186950600 +0800 L3_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.563475862 +0800 L4_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:41.038958400 +0800 L4_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.563475862 +0800 L4_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:40.822956423 +0800 L4_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.567475898 +0800 L5_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:41.662964112 +0800 L5_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.563475862 +0800 L5_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:41.446962135 +0800 L5_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.567475898 +0800 L6_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:42.286969825 +0800 L6_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.567475898 +0800 L6_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:42.070967848 +0800 L6_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.571475935 +0800 L7_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:42.910975537 +0800 L7_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.567475898 +0800 L7_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:42.694973560 +0800 L7_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.571475935 +0800 L8_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:43.534981250 +0800 L8_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.571475935 +0800 L8_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:43.314979236 +0800 L8_mlp_in_weights.npz
+-rw-r--r-- 1 root root    919036 2026-11-30 12:45:37.575475972 +0800 L9_down_in_blockstats.npz
+-rw-r--r-- 1 root root 117440792 2026-11-30 12:44:44.154986926 +0800 L9_down_in_weights.npz
+-rw-r--r-- 1 root root    263676 2026-11-30 12:45:37.571475935 +0800 L9_mlp_in_blockstats.npz
+-rw-r--r-- 1 root root 234881558 2026-11-30 12:44:43.942984985 +0800 L9_mlp_in_weights.npz
+-rw-r--r-- 1 root root       493 2026-11-30 12:45:37.623476411 +0800 b1_meta.json
+## sha256sum b1/*
+dce96dec46e8233ac8d53524ecb2daa32b3a2b3c738515bf3fb919f5c994c712  b1/L0_down_in_blockstats.npz
+db2fb1b65a6ab9a08ebb30ba52a3aaa675a4e18bb832bfc509387d70056961bd  b1/L0_down_in_weights.npz
+05e51d0d3673fa9a6b692e008a5d7cf991b956c86183d0f51be3f1f04f62b27b  b1/L0_mlp_in_blockstats.npz
+61a25a8b045d3fa7f937be5b855cedfc0883b1b535b538814eb5cdbffb161553  b1/L0_mlp_in_weights.npz
+09e6ff4f411fd68ea47ce51bc2147006bde173e7560d016a8ed9b8c112862c7e  b1/L10_down_in_blockstats.npz
+2fac941b078060d6c1c3b214e3898fcf1945af887412e64c4dcbf0f0e3c4403b  b1/L10_down_in_weights.npz
+ade5473158c4c5bb7b30e482f8cd38d49ec124d0b41643f1f6e2d7b64c4a44e8  b1/L10_mlp_in_blockstats.npz
+f147a5c72de608cf2cfa7fc06cb7242c1b1ff79ab9b812a224e3a398fbb12e20  b1/L10_mlp_in_weights.npz
+d3e938c7adcddf353c9a92227d9aebd168bb701152e0a4d81872d0e94908118b  b1/L11_down_in_blockstats.npz
+bc2aa22acc9bb61941752c43e648e0e9f079a7fc2696395a0b6cf62c667f1ecc  b1/L11_down_in_weights.npz
+d7618ce2a58623375d6c7976ebe452da351113ee9497c2d701fe9f928e5e569d  b1/L11_mlp_in_blockstats.npz
+1b69bbd48e6cee1af68d537f0a282198dd957e33c4c2f06978a1e523509d1bbe  b1/L11_mlp_in_weights.npz
+d11d858d65d94b5e290898ea991f8e08a6f55a8704623cdf8f9a8de01d02a3d3  b1/L12_down_in_blockstats.npz
+18bc8a22c6c7725830f72846c9d10956a8d3064ad86abeb2d8bd3cc3bb120741  b1/L12_down_in_weights.npz
+a6b3eacbf953e9653e85fb6c29bc6f59ce0d9c7a726fa2f2504881fbfffd0ed3  b1/L12_mlp_in_blockstats.npz
+7cf7842f7c8ec35e213cf3070c715c97955edf7523fc54c504d2c2045a8a2d67  b1/L12_mlp_in_weights.npz
+2654d91865a89c047a0bafb92bdd886fba78dc20c15da0506b0d4fa02b1054aa  b1/L13_down_in_blockstats.npz
+0f313f1e4febfa1803d7a5b07b2b474899aae0b921a9e3b294805c321f788995  b1/L13_down_in_weights.npz
+5a80ebbe4e44e4a4ea8ccf7506ea1d8bd3546c3cfa88b2020ad7d4c8b544a2e0  b1/L13_mlp_in_blockstats.npz
+41c12a8c76b0799e1f9de7a8132a1715dc88b6ada81d5e050579733afe8106bc  b1/L13_mlp_in_weights.npz
+36f5877b3391829180e19f5c75b231ae00f8e887201a60324b13806695be58e8  b1/L14_down_in_blockstats.npz
+a7ceaa7621c86b00ad3b8b06c71bda71f478725bb1fc4f04494c8d85bcdbd924  b1/L14_down_in_weights.npz
+83cd4a17ec58575a9d6b61e70ef673411b7138a7ed4b731ebb6abc16d49246c9  b1/L14_mlp_in_blockstats.npz
+a1958be10779e0fde686cfa24d6480f712e3c17b5fd2407cc2dd0c231e6b241c  b1/L14_mlp_in_weights.npz
+147c9833a405e35b86a0f09040d0d64787c197541ea1c23b217643977867abd3  b1/L15_down_in_blockstats.npz
+658a52f4ae608a18123012a46db5d397b9f6b37ed8df05a8cbdc294002c641fa  b1/L15_down_in_weights.npz
+0a7caf40568b93cf233497f43d8f0986170c6fef99935f0aab98f87e5f13a8df  b1/L15_mlp_in_blockstats.npz
+4939218adebd9fd9fafd3e9c3fd15b40732c5005f0edf6f65806470e145c7d59  b1/L15_mlp_in_weights.npz
+64de9185ad8295501f68722d2b8a0c0dae803cfc14120ad2ab4e629a74279914  b1/L16_down_in_blockstats.npz
+7ead5350a1d6136e9fd959f9f539dc9a6db20eb39782a9e1be5c54347163a5e8  b1/L16_down_in_weights.npz
+f12beb8497827a3a37c8b6b220bca359250128cb67d77edfedb97ba7fa617b32  b1/L16_mlp_in_blockstats.npz
+689cb2cd0045447b4eb2edca10ea73a72f7cd38ad486622ee29b0cb1a7fc4001  b1/L16_mlp_in_weights.npz
+eed953581a36860116902c82f6bd9789978350ab9bd76e532f43790a4b168e4f  b1/L17_down_in_blockstats.npz
+8c3357f032148c3c131d65db28348a56138284e5096237d21140929aed57dbe0  b1/L17_down_in_weights.npz
+19c958f90ed4fe076f85069162ef8917952c1e58b4474309eb41827b0a3292b7  b1/L17_mlp_in_blockstats.npz
+70d9799b5042a5edd61b85545053024d8afcef5cd0b256db4970563d909b7234  b1/L17_mlp_in_weights.npz
+3991042bb6604db10490f0ef3ac17e861919fb2c22d27927deeaa11295ab538b  b1/L18_down_in_blockstats.npz
+6497b9afe590c60d0c2a9ef2e608328ab87086cda4f52168a260099160d7b591  b1/L18_down_in_weights.npz
+9c020a3e1052834643ea4c3a258469f20928ea3b0903b5e02f59f8b4e01cb581  b1/L18_mlp_in_blockstats.npz
+2fff84492a16f8ec31d617dec4077e2898cced874212da4309089513ef7f6e20  b1/L18_mlp_in_weights.npz
+87240c363068788f6ae8c0c41fe3df5bcfd6546aca4838cf6f0330387428b83c  b1/L19_down_in_blockstats.npz
+a2137257436991e0d6e2002db28fcd85ccb56cdc6c74f0984d39c42a6ce8fa6e  b1/L19_down_in_weights.npz
+b1ce2c774fba9e9b2d2f006cbeb2d83caafb29bfff7a9f79e809b5e386d0a0b0  b1/L19_mlp_in_blockstats.npz
+1dc79a5e7e704fdc674e731ab1ff14906fab305109a7bc2f47a363cf51148882  b1/L19_mlp_in_weights.npz
+d784d53c82ff7c2f2143b00bcfd6d82323f1fba29c68c043d2cc347730f92d55  b1/L1_down_in_blockstats.npz
+d13dd3f86d0d2e873d9ae8da1dce8a01f11d9750f6eee7b3d7f2869a605e7d1e  b1/L1_down_in_weights.npz
+74c91c3c60fa463fc10dbec78b96d301078f78b16fbea8e8107609bf942fddf3  b1/L1_mlp_in_blockstats.npz
+bde5d27b81370272013514ffaf9748f71c298c64b2cae25281c711309153a443  b1/L1_mlp_in_weights.npz
+4897c4b1e6284b8e81f5ac555729e35dc97a23294d8f4ed8f25f1ee97e4c8ff8  b1/L20_down_in_blockstats.npz
+1412b24712356dd6bab708967b26c8db0593402920c3468d5c111e9adc82cb68  b1/L20_down_in_weights.npz
+44a088de8c06b7840dd3e8c6bcc65ee5f493d6461797989f13045c629e1fc7de  b1/L20_mlp_in_blockstats.npz
+c51e197494a8c6cb0b374cf516cb3bcca4418a7f3fc4e4f1c341d7f3e52a26b6  b1/L20_mlp_in_weights.npz
+60d68b2c999921a51ee13cf141faa8758edc2cef47208a5aebc913728fb2ef03  b1/L21_down_in_blockstats.npz
+983cce6059179b6b72df0b8bf381afbab92a7b72529f15b87bb3a4530f37ae80  b1/L21_down_in_weights.npz
+ca02569671f0187e7b21e9eb7d7d3bec59ac75396d9272c483b9ed77b108d801  b1/L21_mlp_in_blockstats.npz
+c62060cc4c358f052d04f95781a4066191d8c89ef17b8d4fe9da7ced1f0aa942  b1/L21_mlp_in_weights.npz
+56143afb29218d153f21b133ae4a8f8470e24ea2433e4406362ec145004e65a2  b1/L22_down_in_blockstats.npz
+a45de3bacb7f7558b49a6c88abcff89eef8f63fc946600afea01e1f889f707b6  b1/L22_down_in_weights.npz
+e385626b3f59155fd610e744f92546ea5229e24621ed4c5707718bab9cd699aa  b1/L22_mlp_in_blockstats.npz
+d8c00c725da38682f219b663df0731313920bef3c35710f78841fe7817d7e2fb  b1/L22_mlp_in_weights.npz
+ba3989867868c95cc0484542394cde0a6e9a30c9686a21eeeb8d1ae5f5ecf4c9  b1/L23_down_in_blockstats.npz
+a4fe1b1907bcf9a6d3732a0ca157ebe20a5f02cdcea71c667dacadc5a0bf8381  b1/L23_down_in_weights.npz
+07d3022ff289a090f31cbcff33d3927e20eb8c1942bbbd51bc33c7b7b91444ca  b1/L23_mlp_in_blockstats.npz
+85a10475ca3b7a916426d8223d0d9dc60e24cbe4c3266d38d2718c9afce540c4  b1/L23_mlp_in_weights.npz
+532ff370a9e07556784d7bd2ef7cd7fb77fd4f45f5c2efb69bf6d8ae90d7bc7c  b1/L24_down_in_blockstats.npz
+59a2d3c9920c7d8aac21135b2db0bcb5eaf73db7bbc08843d0a99ad6f2d2215a  b1/L24_down_in_weights.npz
+93eedc0f5fb7e8d188c295ae6b714ae526c520df48dd87a4278b5ff595436822  b1/L24_mlp_in_blockstats.npz
+27cd475fa175be033ff65b06fbf3cdac72b74b06ad4eb3a24bfd9819ff3c0086  b1/L24_mlp_in_weights.npz
+29414a4422bde6766b1950011560a529fb94b83933ad6f2ac1b602485916d644  b1/L25_down_in_blockstats.npz
+10fefa0e2be4917f38a93e004eb88da9944d11ce279c48cb942a12077e7e1b92  b1/L25_down_in_weights.npz
+88fbd5de2615ec59dd81abb4d74cae32206224d19da212dd5dbff80ed8696c64  b1/L25_mlp_in_blockstats.npz
+6315d3fc5eb6efd0b0db43dfb877c7aee493e939a951f04babb470a88552b9dd  b1/L25_mlp_in_weights.npz
+233613e9e26674d74f210764dff86ac6e44b27365bcb6ed6da2477eb397a5fc1  b1/L26_down_in_blockstats.npz
+bce4b542aae4e183e57714bca8cadf8b6fc6c9ded965f1cf205c4b4b142f66c6  b1/L26_down_in_weights.npz
+a0cd6c4e759cffd915f61845ba13d3bb0986b7d7ea522b952af3a95e5c3dc34b  b1/L26_mlp_in_blockstats.npz
+31e97632789a3a6c835f8eaca01daba2f95c1d3ad5aa9d32cf84f3609afa59b1  b1/L26_mlp_in_weights.npz
+a260024d4fb6038e8e135026a5952dd37c55c48b4f06448896449a8ea1b988ea  b1/L27_down_in_blockstats.npz
+ccd83d4cc1ddedbadf5334823ef5884d428a981402ee6634f64878bacbdf6810  b1/L27_down_in_weights.npz
+cc17f710b1b7ebdca6c2213c80c73807e6a763dd24a9e0858cf447d2273361b6  b1/L27_mlp_in_blockstats.npz
+9286e592401011c61a566f41be198ee21c67733584d4b7ded228f2345dbf7459  b1/L27_mlp_in_weights.npz
+19c57bd7469881928e2daaef517a256c7b6a87f5a32003a67a6577bf6f427b12  b1/L28_down_in_blockstats.npz
+605adb7773ca6f7ca33ad371c8e5911301eae767cf5ddc5c0e54e7defdada8b2  b1/L28_down_in_weights.npz
+2531f6db5aceacd3652401a2dc14b769f8df506e81be8ec3d1550c0b7329999a  b1/L28_mlp_in_blockstats.npz
+127471751b55b60c681faadd0a1355d4ad00ee21b3c5825bd9b95f51574d9ab4  b1/L28_mlp_in_weights.npz
+30068e37820fa4acac823720c26f243cace5b7d3ec256c35d2421ac2002bbd12  b1/L29_down_in_blockstats.npz
+2c3e024e733f9220612410e2ed8df0d4eec8846ba10e60a5b2c2c8a6b5718e90  b1/L29_down_in_weights.npz
+6f9d576f7a553733de3d70d0cacd8ea01843f1352f6148061b19b0b5762e4fbe  b1/L29_mlp_in_blockstats.npz
+37ef5d3ad4ee40e6e405240a8c5b021c15d3a3d37deb45907f29e9cfa21e13d6  b1/L29_mlp_in_weights.npz
+35caab43f7ee53bdcea43d04016cb767fd5c08d98c6ec7b46832e2e362dd2ce5  b1/L2_down_in_blockstats.npz
+8cd5e21ae4c46d9b6da15e50ac65e8b70e52f82689984374539020dcafb5f044  b1/L2_down_in_weights.npz
+ae646399861644e10470980ee1ed2cf047397231d38276ea4fb54458dba79e54  b1/L2_mlp_in_blockstats.npz
+e523bde897b65c2debb45be6da808eac677f767c48b317b32f34b474898da901  b1/L2_mlp_in_weights.npz
+e92a07712954ebabc9e55236066b86ff756e4a6bf17a7b6442a0f19b2eb6e7ad  b1/L30_down_in_blockstats.npz
+4b727d4fa441d4a61f889215cb08ea41d0cddfa7225809437c5621032b0c7358  b1/L30_down_in_weights.npz
+22c00b3ff351186b1b7b471e6731eb79a8edfd89bff562dffb6f96e5a5e4aafc  b1/L30_mlp_in_blockstats.npz
+ed9d64955d0ffd48ea0d6c9c35d6974711cc5fdc35dada7c728a2fffe8e818f3  b1/L30_mlp_in_weights.npz
+bb70cf0baf551266c604f47bac53b0adaa6385e9fdbe4080f9a0e4f8412e1931  b1/L31_down_in_blockstats.npz
+227e951c4c953249e76a31ec7b7ff77d16a09cad42646f7279e1f9b956685e0d  b1/L31_down_in_weights.npz
+fd7da3b574594d79ebe3256f87d6705cb193643919f82dc244f3f49443a976e1  b1/L31_mlp_in_blockstats.npz
+d6418e968540b0ea0f64e9c07f984034009777c29d1e1e89f803a1910fc1084b  b1/L31_mlp_in_weights.npz
+6d6187ea2884bcc39148d7227cc38a4f5055d86d0c1369b597927ae2c338a7b5  b1/L3_down_in_blockstats.npz
+8395e47051a46125d7c990e909542c8b16d85cb99014bc1a944bdaf556f24113  b1/L3_down_in_weights.npz
+3188af22117b38079b184f82e0cd07fee0e38851ddd388dc63c1bfee22c7a68b  b1/L3_mlp_in_blockstats.npz
+ffdc296f8757fdd3380db2eb885e4e626ee933e0cb3547763852bdf87deae56a  b1/L3_mlp_in_weights.npz
+6e0d26b86d400d491bea65774ef17eca20099f0a14435905ce8abb86fbc6887f  b1/L4_down_in_blockstats.npz
+0b3e0f64c241aad8ebcdbf20080267e5ec0f4698976ccf1dacc1c658f0964728  b1/L4_down_in_weights.npz
+db4b92059bb5df4a703fef6843460fb14b6579dfcfc3a79d6f0f2fe194071a28  b1/L4_mlp_in_blockstats.npz
+dc84e8f5b8a93f5e282e3e14f726f6ed71c81ae6b715a337d570c52d2805c421  b1/L4_mlp_in_weights.npz
+22849c1990d0fd235dbb96787d9685f24e845c3ed6eb650c4b5af2fd16b92af3  b1/L5_down_in_blockstats.npz
+c6eabc4986cf5cf74fc56a7f3456c38d4f77b22d5a1b4b4e8dd3bc0900d9a521  b1/L5_down_in_weights.npz
+971f448d31aa99c3495dc19d574fbedfd11ea0f5faeb664ad112c489d0e32a8c  b1/L5_mlp_in_blockstats.npz
+4b012470a9e81584885fb01d76ae025bdb5f3f38611009d418d7a2ba54051e90  b1/L5_mlp_in_weights.npz
+87eba9ae9e7d11b4958de5f24e64a4884629947f2b573fdaed35aa8aa06abb47  b1/L6_down_in_blockstats.npz
+d6f24933cc5730b7da2dfbfa2116dd18b9fa91b56fa265278647d241d28663c5  b1/L6_down_in_weights.npz
+de13d72c3425e6392899285bd6ea1d77ec343ec9460e558e4a286585018381c7  b1/L6_mlp_in_blockstats.npz
+b0cf9a95c9044a23bda7442581b23e3e6fb84eb8b896bdc0eb60706b694dd173  b1/L6_mlp_in_weights.npz
+e03a9acbc270ff8acdfd4aebdc7ce5ec777e2e3fa254c77220de81b59cc468af  b1/L7_down_in_blockstats.npz
+e3597d4ef2cb659c222457d370cb7c22243e00ce873aa8e507a742e195cc8027  b1/L7_down_in_weights.npz
+a092f0ba69e1d6c91ce84b87f07b0806a73b96c497e5799c4bca2264c916dca6  b1/L7_mlp_in_blockstats.npz
+32cec54b409750d05989b168073c4df4ff071cb6854cad14afe2cc048c896cdf  b1/L7_mlp_in_weights.npz
+65b7a3fbafb161c1d7397a88eb14b642ca4bf6ae81ef3eb9dbd003bde45d9759  b1/L8_down_in_blockstats.npz
+e25f6cfbff74b10c06734e8656ef14efcd0653d543f0caf2416333bcca5acfe1  b1/L8_down_in_weights.npz
+d413403b658dcb1d4ee02961869ec696939bb62b2ac1e7484a98b4c30372757c  b1/L8_mlp_in_blockstats.npz
+5bccd639b5e14bda990f112f9c7d9aa25efb40940e79ac8dfa9dc152977ba9e5  b1/L8_mlp_in_weights.npz
+e3d889b1cb345fd56f0a365ef9cf5d70a8a677043bde278c67fdc75a8aa3ec79  b1/L9_down_in_blockstats.npz
+29f7ce2dbc97c86a4c9a8b1eb847d5a5950ff71caf1440e7ba4e20862554a180  b1/L9_down_in_weights.npz
+0d7928fe554e4c02639467f8e2f612ff74565481d651a2fe4ed866c5cf1e9367  b1/L9_mlp_in_blockstats.npz
+c986c5aaba5f9ecb2bef4ce92363ade0e33e5dab904fe1871860ee6a70d0de85  b1/L9_mlp_in_weights.npz
+7ac23cee85320217ac0964142da6060c4fc8be0b62a3791381a8309c31fb42f6  b1/b1_meta.json

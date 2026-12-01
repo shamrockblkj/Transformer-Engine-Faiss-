@@ -1,0 +1,12 @@
+/root/sj-tmp/smoke-run/b1-corpus/cal.jsonl docs 153 usable_excl 72575
+Generating test split:   0%|          | 0/4358 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 4358/4358 [00:00<00:00, 190209.75 examples/s]
+Generating train split:   0%|          | 0/36718 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 36718/36718 [00:00<00:00, 387822.03 examples/s]
+Generating validation split:   0%|          | 0/3760 [00:00<?, ? examples/s]Generating validation split: 100%|██████████| 3760/3760 [00:00<00:00, 458980.88 examples/s]
+/root/sj-tmp/smoke-run/b1-corpus/eval.jsonl docs 22 usable_excl 72479
+BUILD_OK
+Exception ignored in: <function ResourceTracker.__del__ at 0x7f656a992ac0>
+Traceback (most recent call last):
+  File "/root/sj-tmp/miniconda3/envs/torch2.8_cuda12.8/lib/python3.12/site-packages/multiprocess/resource_tracker.py", line 80, in __del__
+  File "/root/sj-tmp/miniconda3/envs/torch2.8_cuda12.8/lib/python3.12/site-packages/multiprocess/resource_tracker.py", line 89, in _stop
+  File "/root/sj-tmp/miniconda3/envs/torch2.8_cuda12.8/lib/python3.12/site-packages/multiprocess/resource_tracker.py", line 102, in _stop_locked
+AttributeError: '_thread.RLock' object has no attribute '_recursion_count'
