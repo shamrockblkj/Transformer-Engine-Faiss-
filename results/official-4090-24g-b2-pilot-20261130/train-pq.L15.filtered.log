@@ -1,0 +1,36 @@
+train-pq 矩阵=3 路径=['raw', 'block'] 种子=[0, 1, 2] 扫描任务=18 workers=8
+权重策略=方案A：扫描只记 mse；中位种子再量化一次，fp16 写入 raw_weights.npz / block_weights.npz 供 ppl 注入（避免 seeds×全量临时盘）。
+  [扫描 1/18] L15.mlp.up_proj raw seed=1 mse=0.00460217  328.9s  wall=+329s
+  [扫描 2/18] L15.mlp.up_proj raw seed=0 mse=0.00460733  328.9s  wall=+329s
+  [扫描 3/18] L15.mlp.gate_proj raw seed=2 mse=0.00817421  329.0s  wall=+329s
+  [扫描 4/18] L15.mlp.gate_proj raw seed=1 mse=0.00818131  329.0s  wall=+329s
+  [扫描 5/18] L15.mlp.gate_proj raw seed=0 mse=0.0081909  329.1s  wall=+329s
+  [扫描 6/18] L15.mlp.gate_proj block seed=0 mse=0.00718841  332.1s  wall=+332s
+  [扫描 7/18] L15.mlp.gate_proj block seed=2 mse=0.00716551  332.4s  wall=+332s
+  [扫描 8/18] L15.mlp.gate_proj block seed=1 mse=0.00717687  332.4s  wall=+332s
+  [扫描 9/18] L15.mlp.up_proj raw seed=2 mse=0.00460277  328.7s  wall=+658s
+  [扫描 10/18] L15.mlp.down_proj raw seed=0 mse=0.000339097  330.8s  wall=+660s
+  [扫描 11/18] L15.mlp.up_proj block seed=0 mse=0.00407408  332.0s  wall=+661s
+  [扫描 12/18] L15.mlp.up_proj block seed=1 mse=0.00406946  332.2s  wall=+661s
+  [扫描 13/18] L15.mlp.up_proj block seed=2 mse=0.00407064  332.2s  wall=+661s
+  [扫描 14/18] L15.mlp.down_proj raw seed=1 mse=0.000339049  331.0s  wall=+663s
+  [扫描 15/18] L15.mlp.down_proj raw seed=2 mse=0.000338667  331.2s  wall=+664s
+  [扫描 16/18] L15.mlp.down_proj block seed=0 mse=0.000307941  334.4s  wall=+667s
+  [扫描 17/18] L15.mlp.down_proj block seed=1 mse=0.000307758  333.8s  wall=+991s
+  [扫描 18/18] L15.mlp.down_proj block seed=2 mse=0.000307471  333.9s  wall=+994s
+落盘中位权重：重跑 6 个中位种子（方案 A）
+  [落盘 1/6] L15.mlp.up_proj raw seed=2 mse=0.00460277  328.8s  wall=+1323s
+  [落盘 2/6] L15.mlp.gate_proj raw seed=1 mse=0.00818131  329.0s  wall=+1323s
+  [落盘 3/6] L15.mlp.down_proj raw seed=1 mse=0.000339049  331.0s  wall=+1325s
+  [落盘 4/6] L15.mlp.gate_proj block seed=1 mse=0.00717687  332.0s  wall=+1326s
+  [落盘 5/6] L15.mlp.up_proj block seed=2 mse=0.00407064  332.4s  wall=+1327s
+  [落盘 6/6] L15.mlp.down_proj block seed=1 mse=0.000307758  334.0s  wall=+1328s
+
+=== pilot_direction_check（块白化相对 raw，用各路径中位种子的 mse）===
+  [OK] L15.mlp.gate_proj: raw=0.00818131(s1)  block=0.00717687(s1)  降幅=12.3%  摸底参照≈18%
+  [OK] L15.mlp.up_proj: raw=0.00460277(s2)  block=0.00407064(s2)  降幅=11.6%  摸底参照≈12%
+  [OK] L15.mlp.down_proj: raw=0.000339049(s1)  block=0.000307758(s1)  降幅=9.2%  （down 无摸底参照）
+方向检查通过：所有矩阵 block < raw。可结合耗时外推决定是否全量。
+试跑/本批：扫描任务中位 331.6s，墙钟 1329s；外推 32 层×3×2×(seeds+落盘) / 8 worker ≈ 8.8 h（×1.2 余量 ≈ 10.6 h）
+本批 raw 路径 fp16 权重约 0.35 GB；全 32 层两路径合计大约 ×32×2 量级，预留磁盘。
+保存到 /root/sj-tmp/smoke-run/b2_pilot

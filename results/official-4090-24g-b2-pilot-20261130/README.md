@@ -1,7 +1,7 @@
 # 官方 4090：B2 层 15 试跑（2026-11-30，北京时间 / HKT）
 
 来源：主机 webshell 转写（对应现场记录 t196u / t197u）。  
-计划将主机文本包（sha256 `e9bb7422…`，4630 B，打包 **16:37:42 HKT**）解入本目录；完整未过滤的 `train-pq.L15.log`、`run_b2_pilot.console.log` **仍只在主机**，二者各有 **28672** 行 `WARNING clustering 4096 points to 256 centroids`（见 `warning_counts.txt`）。本目录**只收文本**；`.npz` **仍不提交**。
+**主机文本产物已收入本目录**（含 `b2_manifest.json`、过滤日志、`INVENTORY.txt`；先前 BASE64 截断后改以明文补齐，sha256 已与主机一致）。完整未过滤的 `train-pq.L15.log`、`run_b2_pilot.console.log` **仍只在主机**，二者各有 **28672** 行 `WARNING clustering 4096 points to 256 centroids`（见 `warning_counts.txt`）。本目录**只收文本**；`.npz` **仍不提交**。
 
 ## 主机与环境
 
@@ -104,24 +104,23 @@
 
 ## 主机 `b2_pilot/` 文件清单
 
-| 文件 | 大小（B） | sha256（短） | 本仓库 |
+| 文件 | 大小（B） | sha256 | 本仓库 |
 |---|---:|---|---|
-| `GO` | 134 | `a45dc477…` | 已收录 |
-| `train-pq.L15.time` | 16 | `2c922636…` | 已收录 |
-| `train-pq.L15.log.fail1` | 75 | `0bc98208…` | 已收录 |
-| `warning_counts.txt` | 56 | `eec1782e…` | 已收录 |
-| `b2_manifest.json` | 4071 | `81650177…` | **待补**（文本包 BASE64 传输截断） |
-| `run_b2_pilot.console.log.fail1` | — | `83702a67…` | **待补** |
-| `train-pq.L15.filtered.log` | — | `56813225…` | **待补** |
-| `run_b2_pilot.console.filtered.log` | — | `afc962ea…` | **待补** |
-| `INVENTORY.txt` | — | `2d4d72b6…` | **待补** |
+| `GO` | 134 | `a45dc477cc5eec7540a49539478f3c07c2d2e50c4ca39156e74fae0debc89605` | 已收录 |
+| `b2_manifest.json` | 4071 | `81650177f0a0ac0a3a792114eb6879447f99552ed9c457ec6baa28682258c31a` | 已收录 |
+| `train-pq.L15.time` | 16 | `2c92263689fa5f6ea56429472b69b79f25cb68108092a5093c5ceedcb16840eb` | 已收录 |
+| `train-pq.L15.log.fail1` | 75 | `0bc9820893faf1dc5b932ea555c1ae5c9a202be85dbab86c9e7b15a955cc706a` | 已收录 |
+| `train-pq.L15.filtered.log` | 3047 | `5681322553515b1f8dd52f42b03ccfaac319d6427b12125a38b314f7b77aae55` | 已收录 |
+| `run_b2_pilot.console.log.fail1` | 793 | `83702a67d4b9b1260111def1e821cffe8b9beee2a77bc053f53d293a08171c35` | 已收录 |
+| `run_b2_pilot.console.filtered.log` | 4414 | `afc962eab1447cc8c775f5d51331261802d490383f98093e75ef080a4e1c1a20` | 已收录 |
+| `warning_counts.txt` | 56 | `eec1782e01942d2819ab735beb293d748b58d136de5d11b4feebe024abcf5809` | 已收录 |
+| `INVENTORY.txt` | 1879 | `2d4d72b6b1eb1024cc3b33d126d07b559a1f844266cfa778ad97fc869d11b50f` | 已收录 |
 | `raw_weights.npz` | 352322352 | `f27e14a5c533595778b52b87b53d36d85297a83cc7be783ad3cdc2418b5723d5` | **不提交** |
 | `block_weights.npz` | 352322352 | `7098ba1f202ad020951b7129f14f341152548543abd9c43cbc8e42c39c1bf0ab` | **不提交** |
 | `train-pq.L15.log` | 2698215 | — | 主机 only（28672 条 clustering 警告） |
 | `run_b2_pilot.console.log` | 2699582 | — | 主机 only（同上） |
 
-文本包：sha256 `e9bb7422e9b8e34814ace04eedbb696c0294d458f2d5305e853077d723e00fd3`（**4630 B**），打包 **16:37:42 HKT**。包本身不入库。  
-**阻塞：** 聊天里的整包 BASE64 实长 **6175**（非 4 的倍数；完整 4630 B gzip 应对应 **6176**），单字符补全无法命中上述包哈希，故 `b2_manifest.json` / 过滤日志 / `INVENTORY.txt` / `console.log.fail1` 尚未解出。
+文本包备忘：sha256 `e9bb7422e9b8e34814ace04eedbb696c0294d458f2d5305e853077d723e00fd3`（**4630 B**），打包 **16:37:42 HKT**；包本身不入库。上述 5 个曾缺文件已用明文补齐且 sha256 全部匹配。
 
 ## 跑后主机状态
 
